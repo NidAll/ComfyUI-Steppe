@@ -9,7 +9,7 @@ import torch.nn.functional as functional
 from safetensors.torch import load_file
 
 from . import ayvae
-from .flux_transformer import WINDOW_SIZE, align_source, parse_config, rows_per_band
+from .flux_transformer import WINDOW_SIZE, align_source, parse_config, relative_position_index, rows_per_band
 from .latent_spaces import get_latent_space
 from .sampling import UpscaleSettings, hff_inputs, shift_sigmas
 from .translator_transformer import ImageTransformer
@@ -76,7 +76,7 @@ class SteppeAyTransformer(ImageTransformer):
         weights = {
             k.removeprefix("encoder."): v for k, v in load_file(path).items() if k.startswith("encoder.alpha.")
         }
-        encoder.load_state_dict(weights, assign=True)
+        encoder.load_state_dict(ayvae.merge_resampling(weights), assign=True)
         self.encoder = encoder.to(dtype=self.dtype, memory_format=torch.channels_last)
         self.codec = ayvae.AyVAE({"encoder": self.encoder}, info)
 
@@ -197,9 +197,15 @@ def load_ay_network(
     dtype: torch.dtype,
     resolve_vae: Callable[[], str] | None,
 ) -> SteppeAyTransformer:
-    model = SteppeAyTransformer(info).to(dtype=dtype, memory_format=torch.channels_last)
-    model.stats.float()
-    model.load_state_dict(load_file(path))
+    with torch.device("meta"):
+        model = SteppeAyTransformer(info)
+    state = load_file(path)
+    stats = {name: values.float() for name, values in state.items() if name.startswith("stats.")}
+    model.load_state_dict(state, assign=True)
+    for block in model.blocks:
+        block.relative_index = relative_position_index()
+    model.to(dtype=dtype, memory_format=torch.channels_last)
+    model.load_state_dict(stats, strict=False, assign=True)
     if model.output.out_features == 48:
         model.load_reference(resolve_vae() if resolve_vae else reference_path(path))
     return model.requires_grad_(False).eval()

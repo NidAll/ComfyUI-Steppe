@@ -4,7 +4,6 @@ catalog (model list, versions, recommended settings); it is fetched when a model
 releases.
 """
 
-import json
 import logging
 from dataclasses import dataclass
 
@@ -189,43 +188,8 @@ def download_model(entry: CatalogEntry, directory: str) -> str:
     return hf_hub_download(repo_id=entry.repository, filename=entry.file_name, local_dir=directory)
 
 
-def fetch_repository_catalog(repository: str) -> dict | None:
-    """
-    returns:
-        parsed `config.json` of the model repository (cached by huggingface_hub), None when offline or failing
-    """
-    try:
-        from huggingface_hub import hf_hub_download
-
-        path = hf_hub_download(repo_id=repository, filename=CATALOG_FILE_NAME, etag_timeout=5)
-        with open(path, encoding="utf-8") as file:
-            return json.load(file)
-    except Exception as error:
-        logger.debug("Steppe: catalog of %s unavailable: %s", repository, error)
-        return None
-
-
-def report_updates(repository: str, file_name: str, local_version: str | None) -> None:
-    """
-    Logs a notice when the repository catalog lists a newer version of a loaded model.
-    """
-    catalog = fetch_repository_catalog(repository)
-    if catalog is None:
-        return
-    remote = catalog.get("models", {}).get(file_name)
-    if remote is None or local_version is None:
-        return
-    if parse_version(remote.get("version", "0")) > parse_version(local_version):
-        logger.warning(
-            "Steppe: %s %s is available (local %s), delete the file to download the new version",
-            file_name,
-            remote["version"],
-            local_version,
-        )
-
-
-def parse_version(version: str) -> tuple[int, ...]:
-    try:
-        return tuple(int(part) for part in version.split("."))
-    except ValueError:
-        return (0,)
+def missing_model(entry: CatalogEntry, directory: str) -> FileNotFoundError:
+    """The error of the ComfyUI loaders for a released model that is not installed: they never download."""
+    return FileNotFoundError(
+        f"{entry.file_name} is not installed. Download it from https://huggingface.co/{entry.repository} to {directory}"
+    )

@@ -1,6 +1,6 @@
 """
 ComfyUI nodes of Steppe generative latent upscalers. Models live in latent_upscale_models and latent_translate_models; released models
-are listed even when missing and are downloaded from Hugging Face on first use.
+are listed even when missing; the loaders name the file to install and never access the network.
 
 One loader lists upscalers for every supported VAE (AyVAE, Wan 2.1, FLUX.2, MiniMax-H3 video). The nodes are shared
 and take their latent space from the loaded model. Latent translators (VAE A latents -> VAE B latents of the same
@@ -19,7 +19,7 @@ import comfy.utils
 import folder_paths
 import torch
 
-from .steppe import catalog
+from .steppe import catalog, kernels
 from .steppe.acceleration import compile_network
 from .steppe.h3_video_transformer import H3VideoUpscalerTransformer
 from .steppe.hff import compute_raw_immerkaer, quantile_normalize
@@ -74,7 +74,12 @@ TRANSLATOR_STEPS_TOOLTIP = "Base models only (1-step models ignore it). 0 = reco
 TRANSLATOR_SHIFT_TOOLTIP = "Base models: sigma shift of the sampling schedule. 0 = recommended: 1.25 for AyVAE, 2 for MiniMax-H3-Image -> FLUX.2."
 COMPILE_TOOLTIP = (
     "torch.compile the network: about 20% faster, same result. The first run and every new resolution take a few "
-    "seconds longer (compilation). Needs a working Triton install; falls back to normal mode if compilation fails."
+    "seconds longer (compilation). Needs a working Triton install; falls back to normal mode if compilation fails. "
+    "No effect on networks that run the fused CUDA kernels (AyVAE, FLUX.2, translators)."
+)
+DTYPE_TOOLTIP = (
+    "The weights are stored in bfloat16. auto = bfloat16 math where supported; the AyVAE upscalers use float16 math "
+    "(faster and closer to float32) when ComfyUI runs with --fast fp16_accumulation."
 )
 TEMPORAL_TOOLTIP = (
     "2x frame rate. Wan: T → 2T − 1 latents. H3: T → 2T − 2 latents (22 → 39 or 39 → 73 pixel frames). "
@@ -124,7 +129,7 @@ def resolve_model_path(model_name: str, task: str = catalog.TASK_UPSCALE) -> str
     entry = catalog.CATALOG_BY_FILE_NAME.get(model_name)
     if entry is None or entry.task != task:
         raise FileNotFoundError(f"{model_name} not found in models/{folders[0]}")
-    return catalog.download_model(entry, folder_paths.get_folder_paths(folders[0])[0])
+    raise catalog.missing_model(entry, folder_paths.get_folder_paths(folders[0])[0])
 
 
 def resolve_reference_vae() -> str:
@@ -168,10 +173,13 @@ class SteppeTranslatorModel:
         self.patcher = make_patcher(translator.model)
 
 
-def resolve_dtype(dtype_name: str) -> torch.dtype:
+def resolve_dtype(dtype_name: str, float16_ready: bool = False) -> torch.dtype:
+    """float16_ready: networks whose activations are known to fit float16; "auto" then uses it where it is faster"""
     if dtype_name != "auto":
         return DTYPES[dtype_name]
     device = comfy.model_management.get_torch_device()
+    if float16_ready and kernels.fast_float16(device):
+        return torch.float16
     try:
         use_bf16 = comfy.model_management.should_use_bf16(device)
     except Exception:
@@ -188,7 +196,7 @@ class SteppeLoadUpscaler:
         "Loads a Steppe latent upscaler. Pick a model for the VAE of your workflow: steppe_wan_2_1_* for the Wan 2.1 "
         "VAE (Wan 2.1, Wan 2.2 14B, Qwen-Image, Krea 2), steppe_flux_2_* for the FLUX.2 VAE (FLUX.2 [dev] / [klein], "
         "MOSS-Image), steppe_ayvae_recursive_* or steppe_ayvae_2d_* for AyVAE, or steppe_h3_video_* for the "
-        "MiniMax-H3 video VAE. Released models download from Hugging Face on first use."
+        "MiniMax-H3 video VAE. The loader never downloads: a missing model gives an error with its address."
     )
 
     @classmethod
@@ -200,9 +208,9 @@ class SteppeLoadUpscaler:
             "required": {
                 "model_name": (list_models(), {
                     "default": "steppe_ayvae_recursive_500M_1step.safetensors",
-                    "tooltip": f"Missing released models are downloaded. {descriptions}",
+                    "tooltip": f"Released models are listed even when they are not installed. {descriptions}",
                 }),
-                "dtype": (["auto", *DTYPES], {"default": "auto", "tooltip": "auto = bfloat16 where supported."}),
+                "dtype": (["auto", *DTYPES], {"default": "auto", "tooltip": DTYPE_TOOLTIP}),
                 "compile": ("BOOLEAN", {"default": False, "tooltip": COMPILE_TOOLTIP}),
             },
             "optional": {
@@ -220,15 +228,14 @@ class SteppeLoadUpscaler:
 
     def load(self, model_name: str, dtype: str, compile: bool = False, h3_tiling: str = "auto") -> tuple[SteppeModel]:
         path = resolve_model_path(model_name)
-        upscaler = load_upscaler_file(path, resolve_dtype(dtype), resolve_vae=resolve_reference_vae)
+        info = parse_model_info(path, read_metadata(path))
+        float16_ready = info is not None and info.latent_space == "ayvae_v1"
+        upscaler = load_upscaler_file(path, resolve_dtype(dtype, float16_ready), resolve_vae=resolve_reference_vae)
         if isinstance(upscaler.model, H3VideoUpscalerTransformer):
             upscaler.model.tiling = h3_tiling
             upscaler.model.free_memory = comfy.model_management.get_free_memory
         if compile:
             compile_network(upscaler.model)
-        entry = catalog.CATALOG_BY_FILE_NAME.get(model_name)
-        if entry is not None:
-            catalog.report_updates(entry.repository, entry.file_name, upscaler.info.version)
         return (SteppeModel(upscaler),)
 
 
@@ -505,8 +512,8 @@ class SteppeLoadTranslator:
     DESCRIPTION = (
         "Loads a Steppe latent translator: it turns the latents of one VAE into the latents of the same image for "
         "another VAE. *_to_ayvae_2d_* targets AyVAE. steppe_h3_to_flux_2_*: MiniMax-H3-Image latents -> FLUX.2 "
-        "latents (decode with a FLUX.2 VAE, e.g. the FLUX.2 small decoder). Experimental. Released models are "
-        "downloaded from Hugging Face on first use."
+        "latents (decode with a FLUX.2 VAE, e.g. the FLUX.2 small decoder). Experimental. The loader never "
+        "downloads: a missing model gives an error with its address."
     )
 
     @classmethod
@@ -518,7 +525,7 @@ class SteppeLoadTranslator:
             "required": {
                 "model_name": (
                     list_models(catalog.TASK_TRANSLATE),
-                    {"tooltip": f"Missing released models are downloaded. {descriptions}"},
+                    {"tooltip": f"Released models are listed even when they are not installed. {descriptions}"},
                 ),
                 "dtype": (["auto", *DTYPES], {"default": "auto", "tooltip": "auto = bfloat16 where supported."}),
                 "compile": ("BOOLEAN", {"default": False, "tooltip": COMPILE_TOOLTIP}),
@@ -530,9 +537,6 @@ class SteppeLoadTranslator:
         translator = load_translator_file(path, resolve_dtype(dtype), resolve_vae=resolve_reference_vae)
         if compile:
             compile_network(translator.model)
-        entry = catalog.CATALOG_BY_FILE_NAME.get(model_name)
-        if entry is not None:
-            catalog.report_updates(entry.repository, entry.file_name, translator.info.version)
         return (SteppeTranslatorModel(translator),)
 
 

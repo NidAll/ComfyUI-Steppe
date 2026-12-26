@@ -99,14 +99,14 @@ def main() -> None:
     for entry in entries:
         assert entry.file_name in (translators if entry.source_latent_space else upscalers)
         assert Path(nodes.resolve_model_path(entry.file_name, entry.task)).is_file()
-    with (
-        patch.object(nodes.folder_paths, "get_full_path", return_value=None),
-        patch.object(nodes.catalog, "download_model", return_value="download") as download,
-    ):
+    with patch.object(nodes.folder_paths, "get_full_path", return_value=None):
         for entry in entries:
-            assert nodes.resolve_model_path(entry.file_name, entry.task) == "download"
-            assert download.call_args.args[0] == entry
-            assert Path(download.call_args.args[1]).name == f"latent_{entry.task}_models"
+            try:
+                nodes.resolve_model_path(entry.file_name, entry.task)
+            except FileNotFoundError as error:
+                assert entry.repository in str(error) and f"latent_{entry.task}_models" in str(error)
+            else:
+                raise AssertionError(f"{entry.file_name}: expected an error, the loaders never download")
 
     for entry in entries:
         name = entry.file_name

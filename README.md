@@ -31,7 +31,7 @@ git clone https://github.com/TensorForger/ComfyUI-Steppe
 python -m pip install -r ComfyUI-Steppe/requirements.txt
 ```
 
-The loaders download missing Steppe weights from Hugging Face on first use. To install them manually, place the files under `ComfyUI/models/`.
+The loaders never access the network: a missing model gives an error with its address. Place the files under `ComfyUI/models/`.
 
 | Folder | Files |
 |---|---|

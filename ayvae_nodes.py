@@ -2,8 +2,7 @@
 ComfyUI nodes of AyVAE, the Steppe 2.0 RGBA image VAE (8x, 48 channels: 32 RGB + 16 opacity). Unlike the built-in
 VAE nodes they tile by default with two-level tiling (exact: the networks are local) that fits images of any size
 into a small VRAM budget (4 GB cards included) and assembles the result in system RAM, pick one of three decoders by
-effort and handle opacity explicitly. The model file lives in models/vae and is downloaded from Hugging Face on
-first use.
+effort and handle opacity explicitly. The model file lives in models/vae.
 
 With decode_alpha enabled, the IMAGE output is straight RGBA and the separate MASK follows ComfyUI's Load Image
 convention (mask = 1 - alpha). In the latent, an opaque image has all-zero opacity channels, so encoding without
@@ -26,7 +25,7 @@ import torch
 import torch.nn.functional as functional
 from safetensors import safe_open
 
-from .nodes import DTYPES, make_patcher, resolve_dtype
+from .nodes import DTYPE_TOOLTIP, DTYPES, make_patcher, resolve_dtype
 from .steppe import ayvae as codec
 from .steppe import catalog
 from .steppe.ayvae_preview import PreviewCanvas
@@ -63,7 +62,8 @@ TILED_TOOLTIP = (
 )
 COMPILE_TOOLTIP = (
     "torch.compile the expensive full resolution parts: ~20-25% faster and less VRAM after a warm-up of ~10-30 s "
-    "on the first run of each image size. Needs a working Triton; falls back to normal mode if compilation fails."
+    "on the first run of each image size. Needs a working Triton; falls back to normal mode if compilation fails. "
+    "No effect on encoding and high decoding with the fused CUDA kernels, which are faster."
 )
 PREVIEW_TOOLTIP = (
     "Live preview inside this node while decoding: a fast preview decode, blurred, which sharpens through a gradual "
@@ -90,7 +90,7 @@ def is_ayvae_file(path: str) -> bool:
 def list_ayvae_files() -> list[str]:
     """
     returns:
-        the released file (present or downloadable) first, then other AyVAE files in models/vae
+        the released file (present or not) first, then other AyVAE files in models/vae
     """
     local = []
     for file_name in folder_paths.get_filename_list(VAE_FOLDER_NAME):
@@ -108,7 +108,7 @@ def resolve_ayvae_path(file_name: str) -> str:
         return path
     if file_name != AYVAE_ENTRY.file_name:
         raise FileNotFoundError(f"{file_name} not found in models/{VAE_FOLDER_NAME}")
-    return catalog.download_model(AYVAE_ENTRY, folder_paths.get_folder_paths(VAE_FOLDER_NAME)[0])
+    raise catalog.missing_model(AYVAE_ENTRY, folder_paths.get_folder_paths(VAE_FOLDER_NAME)[0])
 
 
 class AyVAEModel:
@@ -284,25 +284,25 @@ class SteppeLoadAyVAE:
     FUNCTION = "load"
     DESCRIPTION = (
         "Loads AyVAE, the Steppe 2.0 RGBA image VAE (8x compression, 48 latent channels: 32 RGB + 16 opacity). One "
-        "file holds the encoders and three decoders (effort low / medium / high). Downloads from Hugging Face "
-        "(TensorForger/AyVAE-2D) into models/vae on first use."
+        "file (TensorForger/AyVAE-2D on Hugging Face, installed in models/vae) holds the encoders and three decoders "
+        "(effort low / medium / high)."
     )
 
     @classmethod
     def INPUT_TYPES(cls) -> dict:
         return {
             "required": {
-                "vae_name": (list_ayvae_files(), {"tooltip": "AyVAE file in models/vae; the released file is downloaded if missing."}),
-                "dtype": (["auto", *DTYPES], {"default": "auto", "tooltip": "auto = bfloat16 where supported (the weights are stored in bfloat16)."}),
+                "vae_name": (list_ayvae_files(), {"tooltip": "AyVAE file in models/vae."}),
+                "dtype": (["auto", *DTYPES], {"default": "auto", "tooltip": DTYPE_TOOLTIP}),
             }
         }
 
     def load(self, vae_name: str, dtype: str) -> tuple[AyVAEModel]:
         path = resolve_ayvae_path(vae_name)
         info = codec.read_metadata(path)
-        components = codec.load_components(path, dtype=resolve_dtype(dtype))
-        if vae_name == AYVAE_ENTRY.file_name:
-            catalog.report_updates(AYVAE_ENTRY.repository, AYVAE_ENTRY.file_name, info.get("version"))
+        # the small decoders are fast already and stay in the plain dtype
+        components = codec.load_components(path, ("encoder", "teacher"), resolve_dtype(dtype, float16_ready=True))
+        components |= codec.load_components(path, ("wit", "preview"), resolve_dtype(dtype))
         return (AyVAEModel(codec.AyVAE(components, info)),)
 
 

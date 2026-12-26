@@ -261,9 +261,7 @@ def load_upscaler(name_or_path: str, directory: str | None = None, dtype: torch.
         return load_upscaler_file(name_or_path, dtype)
     entry = find_released(name_or_path, catalog.TASK_UPSCALE)
     path = released_model_path(entry, directory)
-    upscaler = load_upscaler_file(path, dtype)
-    catalog.report_updates(entry.repository, entry.file_name, upscaler.info.version)
-    return upscaler
+    return load_upscaler_file(path, dtype)
 
 
 def find_released(name: str, task: str) -> catalog.CatalogEntry:

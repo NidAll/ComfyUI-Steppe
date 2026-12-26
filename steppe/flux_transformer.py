@@ -19,6 +19,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as functional
 
+from . import kernels
+
 LATENT_CHANNELS = 32
 WINDOW_SIZE = 8
 FREQUENCY_DIM = 256
@@ -301,13 +303,19 @@ def window_merge(windows: torch.Tensor, height: int, width: int) -> torch.Tensor
     return windows.reshape(count, height, width, dim)
 
 
-def shifted_window_mask(height: int, width: int, shift: int, device: torch.device) -> torch.Tensor:
+def shifted_window_mask(tokens: torch.Tensor, shift: int) -> torch.Tensor | None:
     """
     Swin mask for cyclically shifted windows: tokens attend only within their original region.
 
+    args:
+        tokens: [N, H, W, D]
     returns:
-        mask: [windows, WINDOW_SIZE ** 2, WINDOW_SIZE ** 2], dtype: torch.bool, True = attend
+        mask: [windows, WINDOW_SIZE ** 2, WINDOW_SIZE ** 2], dtype: torch.bool, True = attend; None when the blocks
+        run the fused kernels, which never build cyclic windows
     """
+    if kernels.available(tokens):
+        return None
+    height, width, device = *tokens.shape[1:3], tokens.device
     region = torch.zeros(height, width, device=device)
     label = 0
     for row_slice in (slice(0, -WINDOW_SIZE), slice(-WINDOW_SIZE, -shift), slice(-shift, None)):
@@ -340,6 +348,15 @@ def activation_bytes(config: FluxTransformerConfig, dtype: torch.dtype, tokens: 
     return element_size * (tokens * config.width + band) + sampler_bytes * tokens * len(config.residual_std)
 
 
+def relative_position_index() -> torch.Tensor:
+    """returns: [window tokens, window tokens], entry of the relative bias table for every query and key"""
+    coordinates = torch.stack(
+        torch.meshgrid(torch.arange(WINDOW_SIZE), torch.arange(WINDOW_SIZE), indexing="ij")
+    ).flatten(1)  # [2, window tokens]
+    relative = coordinates[:, :, None] - coordinates[:, None, :] + WINDOW_SIZE - 1
+    return relative[0] * (2 * WINDOW_SIZE - 1) + relative[1]
+
+
 class TransformerBlock(nn.Module):
     """
     DiT style block with adaLN-zero modulation: (shifted) window self-attention with relative position bias and
@@ -359,13 +376,7 @@ class TransformerBlock(nn.Module):
         self.query_norm = nn.RMSNorm(config.head_dim, eps=1e-6)
         self.key_norm = nn.RMSNorm(config.head_dim, eps=1e-6)
         self.relative_bias = nn.Parameter(torch.zeros(self.heads, (2 * WINDOW_SIZE - 1) ** 2))
-        coordinates = torch.stack(
-            torch.meshgrid(torch.arange(WINDOW_SIZE), torch.arange(WINDOW_SIZE), indexing="ij")
-        ).flatten(1)  # [2, window tokens]
-        relative = coordinates[:, :, None] - coordinates[:, None, :] + WINDOW_SIZE - 1
-        self.register_buffer(
-            "relative_index", relative[0] * (2 * WINDOW_SIZE - 1) + relative[1], persistent=False
-        )
+        self.register_buffer("relative_index", relative_position_index(), persistent=False)
         self.feed_forward_input = nn.Linear(dim, config.mlp_hidden)
         self.feed_forward_conv = nn.Conv2d(
             config.mlp_hidden, config.mlp_hidden, 3, padding=1, groups=config.mlp_hidden
@@ -411,7 +422,45 @@ class TransformerBlock(nn.Module):
         hidden = hidden[:, :, crop[0] : hidden.shape[2] - crop[1]].permute(0, 2, 3, 1)
         return self.feed_forward_output(functional.gelu(hidden, approximate="tanh"))
 
-    def forward(self, tokens: torch.Tensor, condition: torch.Tensor, shift_mask: torch.Tensor) -> torch.Tensor:
+    def _fused_forward(self, tokens: torch.Tensor, modulation: torch.Tensor) -> None:
+        """
+        `forward` of one image with the fused kernels, in place. Bands need no copies: shifted attention bands start
+        between two window rows instead of rolling the tokens, and every feed forward row is projected once (the
+        last two projected rows are carried over as the top halo of the next band).
+
+        args:
+            tokens: [H, W, D]
+            modulation: [6, D]
+        """
+        height, width, _ = tokens.shape
+        shift_a, scale_a, gate_a, shift_f, scale_f, gate_f = modulation
+        band_rows = rows_per_band(1, height, width)
+        bias = self.relative_bias[:, self.relative_index]
+        edges = [0, *range(band_rows - self.shift, height, band_rows), height]
+        for start, end in zip(edges[:-1], edges[1:]):
+            band = tokens[start:end]
+            qkv = kernels.linear(kernels.adaln(band, scale_a, shift_a), self.qkv)
+            attended = kernels.window_attention(
+                qkv, self.query_norm.weight, self.key_norm.weight, bias, self.shift if start == 0 else 0, self.shift
+            )
+            del qkv
+            band.addcmul_(kernels.linear(attended, self.attention_output), gate_a)
+            del attended
+        carry = tokens.new_empty(0, width, self.feed_forward_input.out_features)
+        for start in range(0, height, band_rows):
+            end = min(height, start + band_rows)
+            first, last = (0 if start == 0 else start + 1), min(height, end + 1)
+            if first < last:
+                hidden = kernels.linear(kernels.adaln(tokens[first:last], scale_f, shift_f), self.feed_forward_input)
+            else:  # a last band of one row: already carried
+                hidden = carry[:0]
+            activated = kernels.depthwise_gelu(carry, hidden, self.feed_forward_conv, end - start, int(start > 0))
+            carry = hidden[-2:].clone()
+            del hidden
+            tokens[start:end].addcmul_(kernels.linear(activated, self.feed_forward_output), gate_f)
+            del activated
+
+    def forward(self, tokens: torch.Tensor, condition: torch.Tensor, shift_mask: torch.Tensor | None) -> torch.Tensor:
         """
         Updates the tokens in place, band of rows by band of rows (exact: attention bands are whole window rows,
         feed forward bands read one halo row on each side for the depthwise convolution).
@@ -419,10 +468,14 @@ class TransformerBlock(nn.Module):
         args:
             tokens: [N, H, W, D]
             condition: [N, condition_dim]
-            shift_mask: [windows, t, t], dtype: torch.bool
+            shift_mask: [windows, t, t], dtype: torch.bool, None with the fused kernels
         returns:
             tokens: [N, H, W, D]
         """
+        if shift_mask is None:
+            for image, modulation in zip(tokens, self.modulation(condition).unflatten(1, (6, -1))):
+                self._fused_forward(image, modulation)
+            return tokens
         count, height, width, _ = tokens.shape
         modulation = self.modulation(condition)[:, None, None, :].chunk(6, dim=-1)  # 6 x [N, 1, 1, D]
         shift_a, scale_a, gate_a, shift_f, scale_f, gate_f = modulation
@@ -535,7 +588,7 @@ class SteppeFluxTransformer(nn.Module):
         stacked = torch.cat([noisy, align_source(source)], dim=1)
         tokens = embed_tokens(self.input_conv, self.source_encoder, stacked, source)  # [N, H, W, D]
         del stacked, noisy
-        shift_mask = shifted_window_mask(height, width, WINDOW_SIZE // 2, tokens.device)
+        shift_mask = shifted_window_mask(tokens, WINDOW_SIZE // 2)
         for block in self.blocks:
             tokens = block(tokens, condition, shift_mask)
         velocity = project_output(tokens, condition, self.output_modulation, self.output_norm, self.output)

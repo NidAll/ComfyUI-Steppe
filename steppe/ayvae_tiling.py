@@ -147,7 +147,7 @@ def decode_tiles(
     """
     args:
         low: raw codes [1, 48, h', w'] -> features at latent resolution (None: `high` reads the codes only)
-        high: (features, raw codes) of one region -> [1, C, 8h', 8w']
+        high: (features, raw codes, rows, columns) of one tile region -> its core [1, C, 8h', 8w']
         codes_region: (top, bottom, left, right) in cells -> raw codes [1, 48, bottom - top, right - left]
         height, width: latent size in cells
         outer, inner: outer (multiple of 8) and inner tile cores in cells
@@ -175,13 +175,7 @@ def decode_tiles(
                     if on_tile is not None:
                         on_tile()
                     y0, y1, x0, x1 = row.start - top, row.end - top, column.start - left, column.end - left
-                    output = high(crop(features, y0, y1, x0, x1), crop(codes, y0, y1, x0, x1))
-                    output = crop(
-                        output,
-                        row.core_start - row.start, row.core_end - row.start,
-                        column.core_start - column.start, column.core_end - column.start,
-                        COMPRESSION,
-                    )
+                    output = high(crop(features, y0, y1, x0, x1), crop(codes, y0, y1, x0, x1), row, column)
                     write(output, row.core_start * COMPRESSION, column.core_start * COMPRESSION)
             del features, codes
 

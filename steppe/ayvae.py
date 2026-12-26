@@ -42,7 +42,8 @@ from safetensors import safe_open
 from safetensors.torch import load_file
 from torch import nn
 
-from .ayvae_tiling import TileWriter, axis_cores, decode_tiles, encode_tiles
+from . import kernels
+from .ayvae_tiling import Span, TileWriter, axis_cores, crop, decode_tiles, encode_tiles
 
 FORMAT = "ayvae"
 FORMAT_VERSION = "1"
@@ -111,6 +112,9 @@ class ChannelAffine(nn.Module):
             features,
         )
 
+    def modulation(self) -> kernels.Modulation:
+        return kernels.Modulation(self.weight, self.bias)
+
 
 class SpatialNorm(nn.Module):
     """Affine normalization modulated per latent cell (decoder only)."""
@@ -136,6 +140,12 @@ class SpatialNorm(nn.Module):
         scale = self.conv_y(latents)[:, :, :, None, :, None]
         value = self.norm_layer(features).reshape(batch, channels, rows, vertical, cols, horizontal)
         return torch.addcmul(bias, value, scale).reshape(batch, channels, height, width)
+
+    def modulation(self, latents: kernels.Patch, cell_size: int) -> kernels.Modulation:
+        """The whole map for the cells of `latents`."""
+        gain, shift = kernels.linear(latents.values, self.conv_y), kernels.linear(latents.values, self.conv_b)
+        norm = self.norm_layer
+        return kernels.Modulation(norm.weight, norm.bias, gain, shift, latents.top, latents.left, cell_size)
 
 
 class ResnetBlock(nn.Module):
@@ -168,11 +178,38 @@ class ResnetBlock(nn.Module):
         returns:
             features: [B, D, H, W]
         """
+        if features.shape[0] == 1 and kernels.available(features):
+            patch = kernels.Patch.whole(features)
+            cells = None if latents is None else kernels.Patch.whole(latents)
+            return self.fused(patch, cells, (0, patch.height), (0, patch.width)).images()
         hidden = self.conv1(functional.silu(self.norm(self.norm1, features, latents), inplace=True))
         hidden = self.conv2(functional.silu(self.norm(self.norm2, hidden, latents), inplace=True))
         if self.in_channels != self.out_channels:
             features = self.nin_shortcut(features)
         return hidden.add_(features)
+
+    def fused(
+        self, patch: kernels.Patch, latents: kernels.Patch | None, rows: kernels.Extent, columns: kernels.Extent
+    ) -> kernels.Patch:
+        """
+        The block with the fused kernels, only for the output rectangle `rows` x `columns` of the level: the patch
+        has to reach two pixels further (or to the image border).
+        """
+        def modulation(norm: nn.Module) -> kernels.Modulation:
+            return norm.modulation() if latents is None else norm.modulation(latents, patch.height // latents.height)
+
+        height, width = patch.height, patch.width
+        inner_rows, inner_columns = kernels.grow(rows, 1, height), kernels.grow(columns, 1, width)
+        hidden = kernels.convolve(
+            kernels.modulated(patch, inner_rows, inner_columns, modulation(self.norm1)), self.conv1
+        )
+        hidden = kernels.Patch(hidden, inner_rows[0], inner_columns[0], height, width)
+        hidden = kernels.modulated(hidden, rows, columns, modulation(self.norm2))
+        shortcut = patch.crop(rows, columns)
+        if self.in_channels != self.out_channels:
+            shortcut = kernels.linear(shortcut.contiguous(), self.nin_shortcut)
+        values = kernels.convolve(hidden, self.conv2, shortcut)
+        return kernels.Patch(values, rows[0], columns[0], height, width)
 
 
 class WindowAttention(nn.Module):
@@ -223,28 +260,59 @@ class MidBlock(nn.Module):
 
 
 class Downsample(nn.Module):
+    """Strided convolution (`merge_resampling`: with the average pooling residual and the projection of the file)."""
+
     def __init__(self, channels: int) -> None:
         super().__init__()
-        self.spatial_conv = conv3x3(channels, channels, stride=2)
-        self.linear = nn.Conv2d(channels, channels, kernel_size=1)
+        self.conv = conv3x3(channels, channels, stride=2)
 
     def forward(self, features: torch.Tensor) -> torch.Tensor:
         """[B, C, H, W] -> [B, C, H / 2, W / 2]"""
-        return self.linear(self.spatial_conv(features).add_(functional.avg_pool2d(features, 2)))
+        return self.conv(features)
 
 
 class Upsample(nn.Module):
+    """Nearest upsampling and a convolution (`merge_resampling`: with the residual and the projection of the file)."""
+
     def __init__(self, channels: int) -> None:
         super().__init__()
-        self.spatial_conv = conv3x3(channels, channels)
-        self.linear = nn.Conv2d(channels, channels, kernel_size=1)
+        self.conv = conv3x3(channels, channels)
 
     def forward(self, features: torch.Tensor) -> torch.Tensor:
         """[B, C, H, W] -> [B, C, 2H, 2W]"""
-        enlarged = functional.interpolate(features, scale_factor=2, mode="nearest")
-        mixed = self.spatial_conv(enlarged).add_(enlarged)
-        del enlarged
-        return self.linear(mixed)
+        return self.conv(functional.interpolate(features, scale_factor=2, mode="nearest"))
+
+    def fused(self, patch: kernels.Patch, rows: kernels.Extent, columns: kernels.Extent) -> kernels.Patch:
+        """Only the rectangle `rows` x `columns` of the enlarged level."""
+        values = kernels.convolve(kernels.enlarged(patch, rows, columns), self.conv)
+        return kernels.Patch(values, rows[0], columns[0], 2 * patch.height, 2 * patch.width)
+
+
+def merge_resampling(state: dict[str, torch.Tensor]) -> dict[str, torch.Tensor]:
+    """
+    The files store a resampling layer as linear(spatial_conv(x) + residual(x)): the residual (identity, or average
+    pooling for the strided layer) is a 3x3 convolution too and the 1x1 projection follows without a nonlinearity, so
+    the layer is one 3x3 convolution.
+    """
+    merged = dict(state)
+    for key in state:
+        if not key.endswith(".spatial_conv.weight"):
+            continue
+        layer = key.removesuffix("spatial_conv.weight")
+        kernel, bias, projection, offset = (
+            merged.pop(layer + name).float()
+            for name in ("spatial_conv.weight", "spatial_conv.bias", "linear.weight", "linear.bias")
+        )
+        residual = torch.zeros(3, 3)
+        if layer.endswith("downsample."):
+            residual[1:, 1:] = 0.25
+        else:
+            residual[1, 1] = 1
+        kernel = kernel + torch.eye(len(kernel))[:, :, None, None] * residual
+        projection = projection.flatten(1)
+        merged[layer + "conv.weight"] = (projection @ kernel.flatten(1)).view_as(kernel)
+        merged[layer + "conv.bias"] = projection @ bias + offset
+    return merged
 
 
 WIDTH = 128
@@ -377,6 +445,40 @@ class Decoder(nn.Module):
             if level != 0:
                 features = self.up[level].upsample(features)
         return self.conv_out(functional.silu(self.norm_out(features, latents), inplace=True))
+
+    def fused_high(self, features: kernels.Patch, latents: kernels.Patch, rows: Span, columns: Span) -> torch.Tensor:
+        """
+        `high` with the fused kernels, only for the tile core: every layer computes the rectangle that the following
+        layers still read, instead of carrying the whole halo of the tile to the full resolution.
+
+        args:
+            features: [h, w, 512] of the tile region from `low`
+            latents: [h, w, 32], raw codes of the same region
+        returns:
+            output: [1, 3, 8 * core rows, 8 * core columns], signed, unclipped
+        """
+        levels = len(MULTIPLIERS) - 1
+        core = [(span.core_start * COMPRESSION, span.core_end * COMPRESSION) for span in (rows, columns)]
+
+        def grown(extents: list[kernels.Extent], amount: int, level: int) -> list[kernels.Extent]:
+            limits = (features.height * COMPRESSION >> level, features.width * COMPRESSION >> level)
+            return [kernels.grow(extent, amount, limit) for extent, limit in zip(extents, limits)]
+
+        # output rectangles of the layers, last layer first
+        needed, targets = grown(core, 1, 0), []
+        for level in range(levels):
+            for _ in self.up[level].block:
+                targets.append(needed)
+                needed = grown(needed, 2, level)
+            targets.append(needed)
+            needed = [(start // 2, -(-end // 2)) for start, end in grown(needed, 1, level)]
+        patch = features
+        for level in reversed(range(levels)):
+            patch = self.up[level + 1].upsample.fused(patch, *targets.pop())
+            for block in self.up[level].block:
+                patch = block.fused(patch, latents, *targets.pop())
+        values = kernels.modulated(patch, *core, self.norm_out.modulation(latents, COMPRESSION))
+        return kernels.convolve(values, self.conv_out).permute(2, 0, 1)[None]
 
 
 class Projection(nn.Module):
@@ -512,10 +614,39 @@ class TeacherDecoder(nn.Module):
             rgba: [B, 3 or 4, 8h, 8w], RGB unclipped and opacity, pixel_values: [0...1], dtype: torch.float32
         """
         rgb_codes, alpha_codes = self.split_codes(codes)
-        rgb = self.rgb.high(features[0], rgb_codes).float().add(1).mul(0.5)
+        rgb = self.rgb.high(features[0], rgb_codes)
+        return self.finish(rgb, self.alpha[1].high(features[1], self.alpha[0](alpha_codes)) if decode_alpha else None)
+
+    def fused_high(
+        self, features: tuple, codes: torch.Tensor, decode_alpha: bool, rows: Span, columns: Span,
+        height: int, width: int,
+    ) -> torch.Tensor:
+        """
+        `high` with the fused kernels, only for the core of the tile.
+
+        args:
+            features, codes: of the tile region
+            rows, columns: the tile
+            height, width: latent size of the image in cells
+        returns:
+            rgba: [1, 3 or 4, 8 * core rows, 8 * core columns], as `high`
+        """
+        def patch(values: torch.Tensor) -> kernels.Patch:
+            return kernels.Patch(values[0].permute(1, 2, 0).contiguous(), rows.start, columns.start, height, width)
+
+        rgb_codes, alpha_codes = self.split_codes(codes)
+        rgb = self.rgb.fused_high(patch(features[0]), patch(rgb_codes), rows, columns)
         if not decode_alpha:
+            return self.finish(rgb, None)
+        projected = patch(self.alpha[0](alpha_codes))
+        return self.finish(rgb, self.alpha[1].fused_high(patch(features[1]), projected, rows, columns))
+
+    @staticmethod
+    def finish(rgb: torch.Tensor, gray: torch.Tensor | None) -> torch.Tensor:
+        """Signed decoder outputs [B, 3, H, W] -> [B, 3 or 4, H, W] in [0...1], dtype: torch.float32"""
+        rgb = rgb.float().add_(1).mul_(0.5)
+        if gray is None:
             return rgb
-        gray = self.alpha[1].high(features[1], self.alpha[0](alpha_codes))
         return torch.cat((rgb, to_alpha(gray.float().mean(1, keepdim=True)).add(1).mul(0.5)), dim=1)
 
     def forward(self, codes: torch.Tensor, decode_alpha: bool) -> tuple[torch.Tensor, torch.Tensor | None]:
@@ -760,7 +891,9 @@ FILE_PREFIXES = {
 def component_state(weights: dict[str, torch.Tensor], name: str) -> dict[str, torch.Tensor]:
     prefix = FILE_PREFIXES[name]
     inner = "network." if name in ("wit", "preview") else ""
-    return {inner + key[len(prefix):]: value for key, value in weights.items() if key.startswith(prefix)}
+    return merge_resampling(
+        {inner + key[len(prefix):]: value for key, value in weights.items() if key.startswith(prefix)}
+    )
 
 
 def read_metadata(path: str) -> dict:
@@ -917,8 +1050,12 @@ class AyVAE:
         if self.compiled is None:
             self.compiled = {}
 
-    def function(self, key: str, function: Callable) -> Callable:
-        if self.compiled is None:
+    def fused(self, name: str) -> bool:
+        """Whether the high resolution part of a component runs the fused kernels (never compiled)."""
+        return name in ("encoder", "teacher") and kernels.available(next(self.components[name].parameters()))
+
+    def function(self, name: str, key: str, function: Callable) -> Callable:
+        if self.compiled is None or self.fused(name):
             return function
         if key not in self.compiled:
             self.compiled[key] = CompiledCall(function)
@@ -1002,12 +1139,12 @@ class AyVAE:
             )
 
         for index in range(batch):
-            rgb = run(pixels[index : index + 1], self.function("stem_rgb", encoder.stem_rgb), encoder.tail_rgb, RGB_CHANNELS)
+            rgb = run(pixels[index : index + 1], self.function("encoder", "stem_rgb", encoder.stem_rgb), encoder.tail_rgb, RGB_CHANNELS)
             latents[index, :RGB_CHANNELS] = ((rgb - self.rgb_center.to(device)) / self.rgb_scale.to(device))[0]
             if alpha is None or bool((alpha[index] >= 1).all()):
                 continue
             sample = alpha[index : index + 1].clamp(0, 1)
-            raw = run(sample, self.function("stem_alpha", encoder.stem_alpha), encoder.tail_alpha, ALPHA_CHANNELS)
+            raw = run(sample, self.function("encoder", "stem_alpha", encoder.stem_alpha), encoder.tail_alpha, ALPHA_CHANNELS)
             opaque = self.opaque_region(height, width, 0, height, 0, width, device)
             latents[index, RGB_CHANNELS:] = ((raw - opaque) / self.alpha_scale.to(device))[0]
         return latents
@@ -1079,7 +1216,18 @@ class AyVAE:
         plan = self.plan(kind, device, tile_size, height, width)
         rgb_scale, rgb_center = self.rgb_scale.to(device), self.rgb_center.to(device)
         alpha_scale = self.alpha_scale.to(device)
-        high = self.function(f"high_{name}_{decode_alpha}", lambda features, codes: decoder.high(features, codes, decode_alpha))
+        whole = self.function(name, f"high_{name}_{decode_alpha}", lambda features, codes: decoder.high(features, codes, decode_alpha))
+
+        def high(features, codes: torch.Tensor, rows: Span, columns: Span) -> torch.Tensor:
+            if self.fused(name):
+                return decoder.fused_high(features, codes, decode_alpha, rows, columns, height, width)
+            return crop(
+                whole(features, codes),
+                rows.core_start - rows.start, rows.core_end - rows.start,
+                columns.core_start - columns.start, columns.core_end - columns.start,
+                COMPRESSION,
+            )
+
         low = None if decoder.LOW_HALO == 0 else (lambda codes: decoder.low(codes, decode_alpha))
         for index in range(batch):
             sample = latents[index : index + 1]

@@ -319,9 +319,7 @@ def load_translator(
     if os.path.isfile(name_or_path):
         return load_translator_file(name_or_path, dtype)
     entry = find_released(name_or_path, catalog.TASK_TRANSLATE)
-    translator = load_translator_file(released_model_path(entry, directory), dtype)
-    catalog.report_updates(entry.repository, entry.file_name, translator.info.version)
-    return translator
+    return load_translator_file(released_model_path(entry, directory), dtype)
 
 
 __all__ = ["SteppeTranslator", "TranslateSettings", "load_translator", "load_translator_file"]

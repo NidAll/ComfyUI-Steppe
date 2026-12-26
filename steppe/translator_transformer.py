@@ -123,7 +123,7 @@ class ImageTransformer(nn.Module):
         stacked = torch.cat([noisy_residual, latents_base.to(noisy_residual.dtype)], dim=1)  # [N, 2C, H, W]
         tokens = self.embed(stacked, latents_source.to(noisy_residual.dtype))
         del stacked
-        shift_mask = shifted_window_mask(height, width, WINDOW_SIZE // 2, tokens.device)
+        shift_mask = shifted_window_mask(tokens, WINDOW_SIZE // 2)
         for block in self.blocks:
             tokens = block(tokens, condition, shift_mask)
         velocity = project_output(tokens, condition, self.output_modulation, self.output_norm, self.output)
