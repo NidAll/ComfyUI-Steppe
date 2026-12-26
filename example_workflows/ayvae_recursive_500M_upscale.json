@@ -1,0 +1,797 @@
+{
+ "last_node_id": 14,
+ "last_link_id": 11,
+ "nodes": [
+  {
+   "id": 1,
+   "type": "LoadImage",
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "image",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "image"
+     }
+    },
+    {
+     "name": "upload",
+     "type": "IMAGEUPLOAD",
+     "link": null,
+     "widget": {
+      "name": "upload"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      1,
+      10
+     ]
+    },
+    {
+     "name": "MASK",
+     "type": "MASK",
+     "links": []
+    }
+   ],
+   "widgets_values": [
+    "steppe_baritone.png",
+    "image"
+   ],
+   "properties": {
+    "Node name for S&R": "LoadImage"
+   },
+   "pos": [
+    0,
+    30
+   ],
+   "size": [
+    320,
+    452
+   ],
+   "title": "Load Image: image to upscale",
+   "order": 0,
+   "flags": {}
+  },
+  {
+   "id": 2,
+   "type": "SteppeLoadAyVAE",
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "vae_name",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "vae_name"
+     }
+    },
+    {
+     "name": "dtype",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "dtype"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "ayvae",
+     "type": "AYVAE",
+     "links": [
+      7,
+      8
+     ]
+    }
+   ],
+   "widgets_values": [
+    "ayvae_2d.safetensors",
+    "auto"
+   ],
+   "properties": {
+    "Node name for S&R": "SteppeLoadAyVAE"
+   },
+   "pos": [
+    50,
+    -314
+   ],
+   "size": [
+    270,
+    112
+   ],
+   "order": 1,
+   "flags": {}
+  },
+  {
+   "id": 3,
+   "type": "SteppeLoadUpscaler",
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "model_name",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "model_name"
+     }
+    },
+    {
+     "name": "dtype",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "dtype"
+     }
+    },
+    {
+     "name": "compile",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "compile"
+     }
+    },
+    {
+     "name": "h3_tiling",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "h3_tiling"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "upscaler",
+     "type": "STEPPE_UPSCALER",
+     "links": [
+      2
+     ]
+    }
+   ],
+   "widgets_values": [
+    "steppe_ayvae_recursive_500M_1step.safetensors",
+    "auto",
+    false,
+    "auto"
+   ],
+   "properties": {
+    "Node name for S&R": "SteppeLoadUpscaler"
+   },
+   "pos": [
+    380,
+    -225
+   ],
+   "size": [
+    270,
+    160
+   ],
+   "order": 2,
+   "flags": {}
+  },
+  {
+   "id": 4,
+   "type": "SteppeAyVAEEncode",
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "ayvae",
+     "type": "AYVAE",
+     "link": 7
+    },
+    {
+     "name": "image",
+     "type": "IMAGE",
+     "link": 1
+    },
+    {
+     "name": "mask",
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "name": "encode_alpha",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "encode_alpha"
+     }
+    },
+    {
+     "name": "tiled",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "tiled"
+     }
+    },
+    {
+     "name": "tile_size",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "tile_size"
+     }
+    },
+    {
+     "name": "compile",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "compile"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "LATENT",
+     "type": "LATENT",
+     "links": [
+      3
+     ]
+    }
+   ],
+   "widgets_values": [
+    false,
+    true,
+    0,
+    false
+   ],
+   "properties": {
+    "Node name for S&R": "SteppeAyVAEEncode"
+   },
+   "pos": [
+    380,
+    10
+   ],
+   "size": [
+    270,
+    200
+   ],
+   "order": 3,
+   "flags": {}
+  },
+  {
+   "id": 5,
+   "type": "SteppeUpscaleLatent",
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "upscaler",
+     "type": "STEPPE_UPSCALER",
+     "link": 2
+    },
+    {
+     "name": "latent",
+     "type": "LATENT",
+     "link": 3
+    },
+    {
+     "name": "spatial",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "spatial"
+     }
+    },
+    {
+     "name": "temporal",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "temporal"
+     }
+    },
+    {
+     "name": "hff",
+     "type": "FLOAT",
+     "link": null,
+     "widget": {
+      "name": "hff"
+     }
+    },
+    {
+     "name": "guidance",
+     "type": "FLOAT",
+     "link": null,
+     "widget": {
+      "name": "guidance"
+     }
+    },
+    {
+     "name": "steps",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "steps"
+     }
+    },
+    {
+     "name": "seed",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "seed"
+     }
+    },
+    {
+     "name": "repeats",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "repeats"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "LATENT",
+     "type": "LATENT",
+     "links": [
+      4
+     ]
+    }
+   ],
+   "widgets_values": [
+    true,
+    false,
+    -1.0,
+    1.0,
+    0,
+    1,
+    "fixed",
+    1
+   ],
+   "properties": {
+    "Node name for S&R": "SteppeUpscaleLatent"
+   },
+   "pos": [
+    710,
+    -10
+   ],
+   "size": [
+    270,
+    276
+   ],
+   "order": 4,
+   "flags": {}
+  },
+  {
+   "id": 6,
+   "type": "SteppeAyVAEDecode",
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "ayvae",
+     "type": "AYVAE",
+     "link": 9
+    },
+    {
+     "name": "samples",
+     "type": "LATENT",
+     "link": 4
+    },
+    {
+     "name": "effort",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "effort"
+     }
+    },
+    {
+     "name": "decode_alpha",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "decode_alpha"
+     }
+    },
+    {
+     "name": "tiled",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "tiled"
+     }
+    },
+    {
+     "name": "tile_size",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "tile_size"
+     }
+    },
+    {
+     "name": "compile",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "compile"
+     }
+    },
+    {
+     "name": "preview",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "preview"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "image",
+     "type": "IMAGE",
+     "links": [
+      5,
+      6
+     ]
+    },
+    {
+     "name": "mask",
+     "type": "MASK",
+     "links": []
+    }
+   ],
+   "widgets_values": [
+    "high",
+    false,
+    true,
+    0,
+    false,
+    true
+   ],
+   "properties": {
+    "Node name for S&R": "SteppeAyVAEDecode"
+   },
+   "pos": [
+    1040,
+    -30
+   ],
+   "size": [
+    270,
+    228
+   ],
+   "order": 5,
+   "flags": {}
+  },
+  {
+   "id": 7,
+   "type": "SaveImage",
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "link": 5
+    },
+    {
+     "name": "filename_prefix",
+     "type": "STRING",
+     "link": null,
+     "widget": {
+      "name": "filename_prefix"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "links": []
+    }
+   ],
+   "widgets_values": [
+    "Steppe/upscale"
+   ],
+   "properties": {
+    "Node name for S&R": "SaveImage"
+   },
+   "pos": [
+    1370,
+    -30
+   ],
+   "size": [
+    520,
+    608
+   ],
+   "order": 6,
+   "flags": {}
+  },
+  {
+   "id": 8,
+   "type": "Image Comparer (rgthree)",
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "image_a",
+     "type": "IMAGE",
+     "link": 11,
+     "dir": 3
+    },
+    {
+     "name": "image_b",
+     "type": "IMAGE",
+     "link": 6,
+     "dir": 3
+    }
+   ],
+   "outputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "links": null,
+     "shape": 3,
+     "dir": 4
+    }
+   ],
+   "widgets_values": [],
+   "properties": {
+    "comparer_mode": "Slide"
+   },
+   "pos": [
+    1370,
+    653
+   ],
+   "size": [
+    520,
+    560
+   ],
+   "order": 7,
+   "flags": {}
+  },
+  {
+   "id": 9,
+   "type": "Reroute",
+   "mode": 0,
+   "pos": [
+    905,
+    -314
+   ],
+   "size": [
+    75,
+    26
+   ],
+   "inputs": [
+    {
+     "name": "",
+     "type": "*",
+     "link": 8
+    }
+   ],
+   "outputs": [
+    {
+     "name": "",
+     "type": "AYVAE",
+     "links": [
+      9
+     ]
+    }
+   ],
+   "properties": {
+    "showOutputText": false,
+    "horizontal": false
+   },
+   "widgets_values": [],
+   "order": 8,
+   "flags": {}
+  },
+  {
+   "id": 10,
+   "type": "Reroute",
+   "mode": 0,
+   "pos": [
+    380,
+    673
+   ],
+   "size": [
+    75,
+    26
+   ],
+   "inputs": [
+    {
+     "name": "",
+     "type": "*",
+     "link": 10
+    }
+   ],
+   "outputs": [
+    {
+     "name": "",
+     "type": "IMAGE",
+     "links": [
+      11
+     ]
+    }
+   ],
+   "properties": {
+    "showOutputText": false,
+    "horizontal": false
+   },
+   "widgets_values": [],
+   "order": 9,
+   "flags": {}
+  },
+  {
+   "id": 12,
+   "type": "MarkdownNote",
+   "mode": 0,
+   "inputs": [],
+   "outputs": [],
+   "properties": {},
+   "widgets_values": [
+    "🔗 Steppe Upscale Latent\n\n### Choose 2× or 4× with repeats\n- \"1\" gives 2×, \"2\" gives 4×. Each step doubles both sides, so 4× takes about five times as long as 2×.\n\n### Leave steps, hff and guidance as they are\n- This model needs one step. \"hff\" at -1 lets it choose the sharpness; a value from 0 to 1 sets it by hand.\n"
+   ],
+   "pos": [
+    580,
+    341
+   ],
+   "size": [
+    400,
+    174
+   ],
+   "color": "#432",
+   "bgcolor": "#653",
+   "title": "Markdown Note: Usage",
+   "order": 10,
+   "flags": {}
+  },
+  {
+   "id": 13,
+   "type": "MarkdownNote",
+   "mode": 0,
+   "inputs": [],
+   "outputs": [],
+   "properties": {},
+   "widgets_values": [
+    "🔗 AyVAE Decode\n\n### Set effort to medium for very large images\n- \"medium\" decodes much faster and is slightly softer. \"low\" is only for a quick look.\n"
+   ],
+   "pos": [
+    1370,
+    -221
+   ],
+   "size": [
+    400,
+    116
+   ],
+   "color": "#432",
+   "bgcolor": "#653",
+   "title": "Markdown Note: Usage",
+   "order": 11,
+   "flags": {}
+  },
+  {
+   "id": 14,
+   "type": "MarkdownNote",
+   "mode": 0,
+   "inputs": [],
+   "outputs": [],
+   "properties": {},
+   "widgets_values": [
+    "## What this workflow does\n\nEnlarges an image 2× or 4× with Steppe 2.1 Recursive 500M and shows it next to the original.\n\n## models\n\n- vae\n  - [ayvae_2d.safetensors](https://huggingface.co/TensorForger/AyVAE-2D/resolve/main/ayvae_2d.safetensors) (364 MB)\n- latent_upscale_models\n  - [steppe_ayvae_recursive_500M_1step.safetensors](https://huggingface.co/TensorForger/Steppe-AyVAE-2D/resolve/main/steppe_ayvae_recursive_500M_1step.safetensors) (1.01 GB)\n\n```text\n📂ComfyUI/\n└── 📂models/\n    ├── 📂latent_upscale_models/\n    │   └── steppe_ayvae_recursive_500M_1step.safetensors\n    └── 📂vae/\n        └── ayvae_2d.safetensors\n```\n\n## custom nodes\n\n- [ComfyUI-Steppe](https://github.com/tensorforger/ComfyUI-Steppe): Load AyVAE, Load Steppe Upscaler, AyVAE Encode, Steppe Upscale Latent, AyVAE Decode\n- [rgthree-comfy](https://github.com/rgthree/rgthree-comfy): Image Comparer (rgthree)\n"
+   ],
+   "pos": [
+    -460,
+    -314
+   ],
+   "size": [
+    400,
+    403
+   ],
+   "color": "#323",
+   "bgcolor": "#535",
+   "order": 12,
+   "flags": {}
+  }
+ ],
+ "links": [
+  [
+   1,
+   1,
+   0,
+   4,
+   1,
+   "IMAGE"
+  ],
+  [
+   2,
+   3,
+   0,
+   5,
+   0,
+   "STEPPE_UPSCALER"
+  ],
+  [
+   3,
+   4,
+   0,
+   5,
+   1,
+   "LATENT"
+  ],
+  [
+   4,
+   5,
+   0,
+   6,
+   1,
+   "LATENT"
+  ],
+  [
+   5,
+   6,
+   0,
+   7,
+   0,
+   "IMAGE"
+  ],
+  [
+   6,
+   6,
+   0,
+   8,
+   1,
+   "IMAGE"
+  ],
+  [
+   7,
+   2,
+   0,
+   4,
+   0,
+   "AYVAE"
+  ],
+  [
+   8,
+   2,
+   0,
+   9,
+   0,
+   "AYVAE"
+  ],
+  [
+   9,
+   9,
+   0,
+   6,
+   0,
+   "AYVAE"
+  ],
+  [
+   10,
+   1,
+   0,
+   10,
+   0,
+   "IMAGE"
+  ],
+  [
+   11,
+   10,
+   0,
+   8,
+   0,
+   "IMAGE"
+  ]
+ ],
+ "groups": [],
+ "config": {},
+ "extra": {
+  "ds": {
+   "scale": 1,
+   "offset": [
+    0,
+    0
+   ]
+  }
+ },
+ "version": 0.4
+}

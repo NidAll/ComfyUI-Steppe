@@ -1,7 +1,5 @@
 """
-Released Steppe models (upscalers and latent translators) and their Hugging Face repositories. Every model repository also has a `config.json`
-catalog (model list, versions, recommended settings); it is fetched when a model is loaded to report newer
-releases.
+Released Steppe models (upscalers and latent translators) and their Hugging Face repositories.
 """
 
 import logging
