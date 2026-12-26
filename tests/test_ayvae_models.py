@@ -32,11 +32,14 @@ SOURCES = {
 }
 
 
-def check_bands(whole: torch.Tensor, tiled: torch.Tensor) -> None:
+def check_bands(whole: torch.Tensor, tiled: torch.Tensor, *, relative: bool = False) -> None:
     """Compare global and worst-row RMS to catch seams even when BF16 kernel choices differ."""
     error = (whole - tiled).square().mean((0, 1, 3)).sqrt()
     print("Band RMS mean / max", error.mean().item(), error.max().item())
-    assert error.mean() < 0.01 and error.max() < 0.02
+    # Recursive 20M has a wider latent range. Limit BF16 rounding to 1% of its RMS
+    # while keeping the same absolute bound on the worst row for every model.
+    scale = whole.square().mean().sqrt() if relative else 1.0
+    assert error.mean() < 0.01 * scale and error.max() < 0.02
 
 
 @torch.inference_mode()
@@ -86,7 +89,13 @@ def main() -> None:
     translators = nodes.list_models("translate")
     assert not set(upscalers).intersection(translators)
     entries = nodes.catalog.ayvae_models()
-    assert len(entries) == 26
+    assert len(entries) == 29
+    choices, options = classes["SteppeLoadUpscaler"].INPUT_TYPES()["required"]["model_name"]
+    assert options["default"] == "steppe_ayvae_recursive_500M_1step.safetensors"
+    for size in (500, 100, 20):
+        name = f"steppe_ayvae_recursive_{size}M_1step.safetensors"
+        assert choices.count(name) == 1
+        assert nodes.catalog.CATALOG_BY_FILE_NAME[name].repository == "TensorForger/Steppe-AyVAE-2D"
     for entry in entries:
         assert entry.file_name in (translators if entry.source_latent_space else upscalers)
         assert Path(nodes.resolve_model_path(entry.file_name, entry.task)).is_file()
@@ -128,10 +137,24 @@ def main() -> None:
             (wrapped,) = classes["SteppeLoadUpscaler"]().load(name, "auto")
             height, width, alpha = 96, 128, True
             (result,) = upscale.upscale(wrapped, layer, True, False, -1.0, 1.0, 0, 17)
+            if name == options["default"]:
+                (chained,) = upscale.upscale(wrapped, result, True, False, -1.0, 1.0, 0, 17)
+                (repeated,) = upscale.upscale(wrapped, layer, True, False, -1.0, 1.0, 0, 17, repeats=2)
+                assert repeated["samples"].shape == (1, 48, 192, 256)
+                torch.testing.assert_close(repeated["samples"], chained["samples"])
+                print("PASS Recursive 500M repeats=2 matches two 2× passes")
             if "20M" in name:
                 with patch.object(transformer, "TOKENS_PER_CHUNK", 2048):
                     (tiled,) = upscale.upscale(wrapped, layer, True, False, -1.0, 1.0, 0, 17)
-                check_bands(result["samples"], tiled["samples"])
+                recursive = name.startswith("steppe_ayvae_recursive_")
+                check_bands(result["samples"], tiled["samples"], relative=recursive)
+                if recursive:
+                    # Check the band boundaries with FP32 as well, isolating them from BF16 rounding.
+                    (fp32,) = classes["SteppeLoadUpscaler"]().load(name, "float32")
+                    (full,) = upscale.upscale(fp32, layer, True, False, -1.0, 1.0, 0, 17)
+                    with patch.object(transformer, "TOKENS_PER_CHUNK", 2048):
+                        (bands,) = upscale.upscale(fp32, layer, True, False, -1.0, 1.0, 0, 17)
+                    torch.testing.assert_close(full["samples"], bands["samples"], rtol=1e-4, atol=2e-5)
                 (rgb,) = upscale.upscale(wrapped, original, True, False, -1.0, 1.0, 0, 17)
                 assert not rgb["samples"][:, 32:].any()
                 odd = {"samples": original["samples"][:, :, :-1, :-3]}
@@ -168,7 +191,7 @@ def main() -> None:
     decoded, _ = decoder.decode(vae, translated, "high", False, True, 256, preview=False)
     score = -10 * torch.log10((decoded - image).square().mean())
     assert score > 20, score
-    (model,) = classes["SteppeLoadUpscaler"]().load("steppe_ayvae_2d_500M_1step.safetensors", "auto")
+    (model,) = classes["SteppeLoadUpscaler"]().load(options["default"], "auto")
     (result,) = upscale.upscale(model, translated, True, False, -1.0, 1.0, 0, 7)
     pixels, _ = decoder.decode(vae, result, "medium", False, True, 256, preview=False)
     assert pixels.shape == (1, 768, 1024, 3) and pixels.isfinite().all()

@@ -425,7 +425,7 @@
         "Steppe/balloon_native"
       ],
       "widgets_values_named": {
-        "filename_prefix": "Steppe/seed_native"
+        "filename_prefix": "Steppe/balloon_native"
       }
     },
     {
@@ -455,7 +455,7 @@
       "properties": {
         "Node name for S&R": "SteppeLoadAyVAE",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         "ayvae_2d.safetensors",
@@ -493,7 +493,7 @@
       "properties": {
         "Node name for S&R": "SteppeLoadTranslator",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         "steppe_qwen_image_2_1_to_ayvae_2d_100M_1step.safetensors",
@@ -545,7 +545,7 @@
       "properties": {
         "Node name for S&R": "SteppeTranslateLatent",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         -1,
@@ -572,7 +572,7 @@
         105
       ],
       "size": [
-        382,
+        536,
         130
       ],
       "flags": {},
@@ -584,28 +584,28 @@
           "name": "upscaler",
           "type": "STEPPE_UPSCALER",
           "links": [
-            12,
-            14
+            12
           ]
         }
       ],
       "properties": {
         "Node name for S&R": "SteppeLoadUpscaler",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
-        "steppe_ayvae_2d_500M_1step.safetensors",
+        "steppe_ayvae_recursive_500M_1step.safetensors",
         "auto",
         false,
         "auto"
       ],
       "widgets_values_named": {
-        "model_name": "steppe_ayvae_2d_500M_1step.safetensors",
+        "model_name": "steppe_ayvae_recursive_500M_1step.safetensors",
         "dtype": "auto",
         "compile": false,
         "h3_tiling": "auto"
-      }
+      },
+      "title": "Load Upscaler   /   Recursive 500M"
     },
     {
       "id": 25,
@@ -615,8 +615,8 @@
         355
       ],
       "size": [
-        269,
-        222
+        571,
+        246
       ],
       "flags": {},
       "order": 17,
@@ -638,15 +638,15 @@
           "name": "LATENT",
           "type": "LATENT",
           "links": [
-            15
+            17
           ]
         }
       ],
-      "title": "Upscale   /   2×",
+      "title": "Upscale   /   4×   ·   2 passes",
       "properties": {
         "Node name for S&R": "SteppeUpscaleLatent",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         true,
@@ -655,7 +655,8 @@
         1.2,
         0,
         132,
-        "fixed"
+        "fixed",
+        2
       ],
       "widgets_values_named": {
         "spatial": true,
@@ -664,69 +665,8 @@
         "guidance": 1.2,
         "steps": 0,
         "seed": 132,
-        "control_after_generate": "fixed"
-      },
-      "color": "#584021",
-      "bgcolor": "#392e20"
-    },
-    {
-      "id": 26,
-      "type": "SteppeUpscaleLatent",
-      "pos": [
-        2069,
-        355
-      ],
-      "size": [
-        269,
-        222
-      ],
-      "flags": {},
-      "order": 18,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "upscaler",
-          "type": "STEPPE_UPSCALER",
-          "link": 14
-        },
-        {
-          "name": "latent",
-          "type": "LATENT",
-          "link": 15
-        }
-      ],
-      "outputs": [
-        {
-          "name": "LATENT",
-          "type": "LATENT",
-          "links": [
-            17
-          ]
-        }
-      ],
-      "title": "Upscale   /   4× total",
-      "properties": {
-        "Node name for S&R": "SteppeUpscaleLatent",
-        "cnr_id": "steppe",
-        "ver": "2.0.0"
-      },
-      "widgets_values": [
-        true,
-        false,
-        0.71,
-        1,
-        0,
-        133,
-        "fixed"
-      ],
-      "widgets_values_named": {
-        "spatial": true,
-        "temporal": false,
-        "hff": 0.71,
-        "guidance": 1,
-        "steps": 0,
-        "seed": 133,
-        "control_after_generate": "fixed"
+        "control_after_generate": "fixed",
+        "repeats": 2
       },
       "color": "#584021",
       "bgcolor": "#392e20"
@@ -775,7 +715,7 @@
       "properties": {
         "Node name for S&R": "SteppeAyVAEDecode",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         "high",
@@ -832,7 +772,7 @@
         "Steppe/balloon_4x"
       ],
       "widgets_values_named": {
-        "filename_prefix": "Steppe/seed"
+        "filename_prefix": "Steppe/balloon_4x"
       }
     },
     {
@@ -854,10 +794,10 @@
       "title": "Source files",
       "properties": {},
       "widgets_values": [
-        "### Qwen-Image 2.1\nUnder **ComfyUI/models/**\n\n- **diffusion_models/** [qwen_image_2.1_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/diffusion_models/qwen_image_2.1_int8_convrot.safetensors)\n- **text_encoders/** [qwen3vl_8b_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors)\n- **vae/** [qwen_image_2.1_vae_bf16.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/vae/qwen_image_2.1_vae_bf16.safetensors)\n\nSteppe 2.0 downloads the translator, upscaler and AyVAE on first use."
+        "### Qwen-Image 2.1\nUnder **ComfyUI/models/**\n\n- **diffusion_models/** [qwen_image_2.1_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/diffusion_models/qwen_image_2.1_int8_convrot.safetensors)\n- **text_encoders/** [qwen3vl_8b_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors)\n- **vae/** [qwen_image_2.1_vae_bf16.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/vae/qwen_image_2.1_vae_bf16.safetensors)\n\nSteppe 2.1 downloads the translator, upscaler and AyVAE on first use."
       ],
       "widgets_values_named": {
-        "text": "### Qwen-Image 2.1\nUnder **ComfyUI/models/**\n\n- **diffusion_models/** [qwen_image_2.1_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/diffusion_models/qwen_image_2.1_int8_convrot.safetensors)\n- **text_encoders/** [qwen3vl_8b_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors)\n- **vae/** [qwen_image_2.1_vae_bf16.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/vae/qwen_image_2.1_vae_bf16.safetensors)\n\nSteppe 2.0 downloads the translator, upscaler and AyVAE on first use."
+        "text": "### Qwen-Image 2.1\nUnder **ComfyUI/models/**\n\n- **diffusion_models/** [qwen_image_2.1_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/diffusion_models/qwen_image_2.1_int8_convrot.safetensors)\n- **text_encoders/** [qwen3vl_8b_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors)\n- **vae/** [qwen_image_2.1_vae_bf16.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/vae/qwen_image_2.1_vae_bf16.safetensors)\n\nSteppe 2.1 downloads the translator, upscaler and AyVAE on first use."
       },
       "color": "#2c353f",
       "bgcolor": "#21272f"
@@ -881,10 +821,10 @@
       "title": "Using this graph",
       "properties": {},
       "widgets_values": [
-        "### 960 × 1280 → 3840 × 5120\n\nOnly the upper path runs Steppe. The native decode below the translator saves a 1× reference.\n\nBypass both upscalers for the same size, or change **effort** to **medium** for a faster decode.\n\nFor the default sharpness use **hff = -1** and **guidance = 1**.\n\n**RGBA** · Save the image directly as PNG. The separate mask uses white for transparency. Check translucent edges over a dark background."
+        "### 960 × 1280 → 3840 × 5120\n\nOnly the upper path runs Steppe. The native decode below the translator saves a 1× reference.\n\nBypass the upscaler for the same size, or change **effort** to **medium** for a faster decode.\n\nFor the default sharpness use **hff = -1** and **guidance = 1**.\n\n**RGBA** · Save the image directly as PNG. The separate mask uses white for transparency. Check translucent edges over a dark background."
       ],
       "widgets_values_named": {
-        "text": "### 960 × 1280 → 3840 × 5120\n\nOnly the upper path runs Steppe. The native decode below the translator saves a 1× reference.\n\nBypass both upscalers for the same size, or change **effort** to **medium** for a faster decode.\n\nFor the default sharpness use **hff = -1** and **guidance = 1**.\n\n**RGBA** · Save the image directly as PNG. The separate mask uses white for transparency. Check translucent edges over a dark background."
+        "text": "### 960 × 1280 → 3840 × 5120\n\nOnly the upper path runs Steppe. The native decode below the translator saves a 1× reference.\n\nBypass the upscaler for the same size, or change **effort** to **medium** for a faster decode.\n\nFor the default sharpness use **hff = -1** and **guidance = 1**.\n\n**RGBA** · Save the image directly as PNG. The separate mask uses white for transparency. Check translucent edges over a dark background."
       },
       "color": "#2c353f",
       "bgcolor": "#21272f"
@@ -935,10 +875,10 @@
       "title": "Choosing the scale",
       "properties": {},
       "widgets_values": [
-        "Use the first upscale alone for **2×**. Both nodes use the same weights and different noise seeds. The second pass works on the first result before any decoding."
+        "Set **repeats** to **1** for 2× or **2** for 4×. Both passes reuse the same model, settings and seed."
       ],
       "widgets_values_named": {
-        "text": "Use the first upscale alone for **2×**. Both nodes use the same weights and different noise seeds. The second pass works on the first result before any decoding."
+        "text": "Set **repeats** to **1** for 2× or **2** for 4×. Both passes reuse the same model, settings and seed."
       },
       "color": "#2c353f",
       "bgcolor": "#21272f"
@@ -1050,22 +990,6 @@
       "LATENT"
     ],
     [
-      14,
-      24,
-      0,
-      26,
-      0,
-      "STEPPE_UPSCALER"
-    ],
-    [
-      15,
-      25,
-      0,
-      26,
-      1,
-      "LATENT"
-    ],
-    [
       16,
       20,
       0,
@@ -1075,7 +999,7 @@
     ],
     [
       17,
-      26,
+      25,
       0,
       27,
       1,

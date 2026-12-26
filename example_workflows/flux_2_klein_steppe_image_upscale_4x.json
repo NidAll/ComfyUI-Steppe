@@ -353,8 +353,8 @@
           "name": "INT",
           "type": "INT",
           "links": [
-            166,
-            178
+            178,
+            166
           ]
         }
       ],
@@ -677,10 +677,10 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "## Model Links\n\nMore FLUX.2 [klein] variants (9B, base, BF16): [ComfyUI FLUX.2 [klein] tutorial](https://docs.comfy.org/tutorials/flux/flux-2-klein)\n\n**diffusion_models**\n\n- [flux-2-klein-4b-fp8.safetensors](https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-fp8/resolve/main/flux-2-klein-4b-fp8.safetensors)\n\n**text_encoders**\n\n- [qwen_3_4b.safetensors](https://huggingface.co/Comfy-Org/flux2-klein-4B/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors)\n\n**latent upscaler** (downloaded automatically on first use)\n\n- [steppe_flux_2_200M_1step.safetensors](https://huggingface.co/TensorForger/Steppe-Flux.2/resolve/main/steppe_flux_2_200M_1step.safetensors)\n\n**vae**\n\n- [flux2-vae.safetensors](https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors)\n\n## Model Storage Location\n\n```\n📂 ComfyUI/\n├── 📂 models/\n│   ├── 📂 diffusion_models/\n│   │   └── flux-2-klein-4b-fp8.safetensors\n│   ├── 📂 text_encoders/\n│   │   └── qwen_3_4b.safetensors\n│   ├── 📂 latent_upscale_models/\n│   │   └── steppe_flux_2_200M_1step.safetensors\n│   └── 📂 vae/\n│       └── flux2-vae.safetensors\n```\n\n## Steppe\n\n- Each **Steppe Upscale Latent** node doubles the resolution of the FLUX.2 latent: 896x512 → 1792x1024 → 3584x2048. No second sampling pass, no prompt.\n- Works with every FLUX.2 VAE model: FLUX.2 [dev], FLUX.2 [klein] and MOSS-Image.\n- `hff` (0...1, default 0.9) sets the amount of fine detail; `-1` lets the model choose.\n- For large outputs use `VAE Decode (Tiled)` if the decode runs out of memory.\n\n## Custom Nodes\n\n- [ComfyUI-Steppe](https://github.com/TensorForger/ComfyUI-Steppe)\n- [rgthree-comfy](https://github.com/rgthree/rgthree-comfy): Image Comparer, the output node of this workflow (or replace it with two `Save Image` nodes)\n"
+        "## Model Links\n\nMore FLUX.2 [klein] variants (9B, base, BF16): [ComfyUI FLUX.2 [klein] tutorial](https://docs.comfy.org/tutorials/flux/flux-2-klein)\n\n**diffusion_models**\n\n- [flux-2-klein-4b-fp8.safetensors](https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-fp8/resolve/main/flux-2-klein-4b-fp8.safetensors)\n\n**text_encoders**\n\n- [qwen_3_4b.safetensors](https://huggingface.co/Comfy-Org/flux2-klein-4B/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors)\n\n**latent upscaler** (downloaded automatically on first use)\n\n- [steppe_flux_2_200M_1step.safetensors](https://huggingface.co/TensorForger/Steppe-Flux.2/resolve/main/steppe_flux_2_200M_1step.safetensors)\n\n**vae**\n\n- [flux2-vae.safetensors](https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors)\n\n## Model Storage Location\n\n```\n📂 ComfyUI/\n├── 📂 models/\n│   ├── 📂 diffusion_models/\n│   │   └── flux-2-klein-4b-fp8.safetensors\n│   ├── 📂 text_encoders/\n│   │   └── qwen_3_4b.safetensors\n│   ├── 📂 latent_upscale_models/\n│   │   └── steppe_flux_2_200M_1step.safetensors\n│   └── 📂 vae/\n│       └── flux2-vae.safetensors\n```\n\n## Steppe\n\n- Set **repeats** to **2** on **Steppe Upscale Latent**. Each pass doubles the resolution of the FLUX.2 latent: 896x512 → 1792x1024 → 3584x2048. No second sampling pass, no prompt.\n- Works with every FLUX.2 VAE model: FLUX.2 [dev], FLUX.2 [klein] and MOSS-Image.\n- `hff` (0...1, default 0.9) sets the amount of fine detail; `-1` lets the model choose.\n- For large outputs use `VAE Decode (Tiled)` if the decode runs out of memory.\n\n## Custom Nodes\n\n- [ComfyUI-Steppe](https://github.com/TensorForger/ComfyUI-Steppe)\n- [rgthree-comfy](https://github.com/rgthree/rgthree-comfy): Image Comparer only, optional\n"
       ],
       "widgets_values_named": {
-        "text": "## Model Links\n\nMore FLUX.2 [klein] variants (9B, base, BF16): [ComfyUI FLUX.2 [klein] tutorial](https://docs.comfy.org/tutorials/flux/flux-2-klein)\n\n**diffusion_models**\n\n- [flux-2-klein-4b-fp8.safetensors](https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-fp8/resolve/main/flux-2-klein-4b-fp8.safetensors)\n\n**text_encoders**\n\n- [qwen_3_4b.safetensors](https://huggingface.co/Comfy-Org/flux2-klein-4B/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors)\n\n**latent upscaler** (downloaded automatically on first use)\n\n- [steppe_flux_2_200M_1step.safetensors](https://huggingface.co/TensorForger/Steppe-Flux.2/resolve/main/steppe_flux_2_200M_1step.safetensors)\n\n**vae**\n\n- [flux2-vae.safetensors](https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors)\n\n## Model Storage Location\n\n```\n📂 ComfyUI/\n├── 📂 models/\n│   ├── 📂 diffusion_models/\n│   │   └── flux-2-klein-4b-fp8.safetensors\n│   ├── 📂 text_encoders/\n│   │   └── qwen_3_4b.safetensors\n│   ├── 📂 latent_upscale_models/\n│   │   └── steppe_flux_2_200M_1step.safetensors\n│   └── 📂 vae/\n│       └── flux2-vae.safetensors\n```\n\n## Steppe\n\n- Each **Steppe Upscale Latent** node doubles the resolution of the FLUX.2 latent: 896x512 → 1792x1024 → 3584x2048. No second sampling pass, no prompt.\n- Works with every FLUX.2 VAE model: FLUX.2 [dev], FLUX.2 [klein] and MOSS-Image.\n- `hff` (0...1, default 0.9) sets the amount of fine detail; `-1` lets the model choose.\n- For large outputs use `VAE Decode (Tiled)` if the decode runs out of memory.\n\n## Custom Nodes\n\n- [ComfyUI-Steppe](https://github.com/TensorForger/ComfyUI-Steppe)\n- [rgthree-comfy](https://github.com/rgthree/rgthree-comfy): Image Comparer, the output node of this workflow (or replace it with two `Save Image` nodes)\n"
+        "text": "## Model Links\n\nMore FLUX.2 [klein] variants (9B, base, BF16): [ComfyUI FLUX.2 [klein] tutorial](https://docs.comfy.org/tutorials/flux/flux-2-klein)\n\n**diffusion_models**\n\n- [flux-2-klein-4b-fp8.safetensors](https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-fp8/resolve/main/flux-2-klein-4b-fp8.safetensors)\n\n**text_encoders**\n\n- [qwen_3_4b.safetensors](https://huggingface.co/Comfy-Org/flux2-klein-4B/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors)\n\n**latent upscaler** (downloaded automatically on first use)\n\n- [steppe_flux_2_200M_1step.safetensors](https://huggingface.co/TensorForger/Steppe-Flux.2/resolve/main/steppe_flux_2_200M_1step.safetensors)\n\n**vae**\n\n- [flux2-vae.safetensors](https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors)\n\n## Model Storage Location\n\n```\n📂 ComfyUI/\n├── 📂 models/\n│   ├── 📂 diffusion_models/\n│   │   └── flux-2-klein-4b-fp8.safetensors\n│   ├── 📂 text_encoders/\n│   │   └── qwen_3_4b.safetensors\n│   ├── 📂 latent_upscale_models/\n│   │   └── steppe_flux_2_200M_1step.safetensors\n│   └── 📂 vae/\n│       └── flux2-vae.safetensors\n```\n\n## Steppe\n\n- Set **repeats** to **2** on **Steppe Upscale Latent**. Each pass doubles the resolution of the FLUX.2 latent: 896x512 → 1792x1024 → 3584x2048. No second sampling pass, no prompt.\n- Works with every FLUX.2 VAE model: FLUX.2 [dev], FLUX.2 [klein] and MOSS-Image.\n- `hff` (0...1, default 0.9) sets the amount of fine detail; `-1` lets the model choose.\n- For large outputs use `VAE Decode (Tiled)` if the decode runs out of memory.\n\n## Custom Nodes\n\n- [ComfyUI-Steppe](https://github.com/TensorForger/ComfyUI-Steppe)\n- [rgthree-comfy](https://github.com/rgthree/rgthree-comfy): Image Comparer only, optional\n"
       },
       "color": "#222",
       "bgcolor": "#000"
@@ -705,8 +705,8 @@
           "name": "INT",
           "type": "INT",
           "links": [
-            165,
-            177
+            177,
+            165
           ]
         }
       ],
@@ -791,8 +791,7 @@
           "name": "upscaler",
           "type": "STEPPE_UPSCALER",
           "links": [
-            238,
-            241
+            238
           ]
         }
       ],
@@ -816,8 +815,8 @@
         662.3371280785415
       ],
       "size": [
-        250.9642884339421,
-        222
+        537.2976103099811,
+        246
       ],
       "flags": {},
       "order": 16,
@@ -839,12 +838,14 @@
           "name": "LATENT",
           "type": "LATENT",
           "links": [
-            240
+            242
           ]
         }
       ],
       "properties": {
-        "Node name for S&R": "SteppeUpscaleLatent"
+        "Node name for S&R": "SteppeUpscaleLatent",
+        "cnr_id": "steppe",
+        "ver": "2.1.0"
       },
       "widgets_values": [
         true,
@@ -853,7 +854,8 @@
         1,
         0,
         0,
-        "fixed"
+        "fixed",
+        2
       ],
       "widgets_values_named": {
         "spatial": true,
@@ -862,8 +864,10 @@
         "guidance": 1,
         "steps": 0,
         "seed": 0,
-        "control_after_generate": "fixed"
-      }
+        "control_after_generate": "fixed",
+        "repeats": 2
+      },
+      "title": "Upscale   /   4×   ·   2 passes"
     },
     {
       "id": 134,
@@ -902,63 +906,6 @@
       ],
       "properties": {
         "Node name for S&R": "VAEDecode"
-      }
-    },
-    {
-      "id": 135,
-      "type": "SteppeUpscaleLatent",
-      "pos": [
-        2050.1601886637673,
-        657.4484104570676
-      ],
-      "size": [
-        270,
-        222
-      ],
-      "flags": {},
-      "order": 18,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "upscaler",
-          "type": "STEPPE_UPSCALER",
-          "link": 241
-        },
-        {
-          "name": "latent",
-          "type": "LATENT",
-          "link": 240
-        }
-      ],
-      "outputs": [
-        {
-          "name": "LATENT",
-          "type": "LATENT",
-          "links": [
-            242
-          ]
-        }
-      ],
-      "properties": {
-        "Node name for S&R": "SteppeUpscaleLatent"
-      },
-      "widgets_values": [
-        true,
-        false,
-        0.9,
-        1,
-        0,
-        0,
-        "fixed"
-      ],
-      "widgets_values_named": {
-        "spatial": true,
-        "temporal": false,
-        "hff": 0.9,
-        "guidance": 1,
-        "steps": 0,
-        "seed": 0,
-        "control_after_generate": "fixed"
       }
     },
     {
@@ -1241,24 +1188,8 @@
       "LATENT"
     ],
     [
-      240,
-      133,
-      0,
-      135,
-      1,
-      "LATENT"
-    ],
-    [
-      241,
-      132,
-      0,
-      135,
-      0,
-      "STEPPE_UPSCALER"
-    ],
-    [
       242,
-      135,
+      133,
       0,
       134,
       0,

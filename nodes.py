@@ -25,7 +25,14 @@ from .steppe.h3_video_transformer import H3VideoUpscalerTransformer
 from .steppe.hff import compute_raw_immerkaer, quantile_normalize
 from .steppe.latent_spaces import LATENT_SPACES, LatentSpace
 from .steppe.model import SteppeUpscaler, load_upscaler_file, parse_model_info, read_metadata
-from .steppe.sampling import WINDOW_SIZE, UpscaleSettings, count_model_passes, target_size_of, temporal_windows
+from .steppe.sampling import (
+    WINDOW_SIZE,
+    UpscaleSettings,
+    count_model_passes,
+    target_frame_count,
+    target_size_of,
+    temporal_windows,
+)
 from .steppe.translation import SteppeTranslator, TranslateSettings, load_translator_file
 from .steppe.translation import count_model_passes as count_translator_passes
 from .steppe.wan_transformer import SteppeWanTransformer
@@ -180,7 +187,8 @@ class SteppeLoadUpscaler:
     DESCRIPTION = (
         "Loads a Steppe latent upscaler. Pick a model for the VAE of your workflow: steppe_wan_2_1_* for the Wan 2.1 "
         "VAE (Wan 2.1, Wan 2.2 14B, Qwen-Image, Krea 2), steppe_flux_2_* for the FLUX.2 VAE (FLUX.2 [dev] / [klein], "
-        "MOSS-Image), steppe_ayvae_2d_* for AyVAE, or steppe_h3_video_* for the MiniMax-H3 video VAE. Released models download from Hugging Face on first use."
+        "MOSS-Image), steppe_ayvae_recursive_* or steppe_ayvae_2d_* for AyVAE, or steppe_h3_video_* for the "
+        "MiniMax-H3 video VAE. Released models download from Hugging Face on first use."
     )
 
     @classmethod
@@ -190,7 +198,10 @@ class SteppeLoadUpscaler:
         )
         return {
             "required": {
-                "model_name": (list_models(), {"tooltip": f"Missing released models are downloaded. {descriptions}"}),
+                "model_name": (list_models(), {
+                    "default": "steppe_ayvae_recursive_500M_1step.safetensors",
+                    "tooltip": f"Missing released models are downloaded. {descriptions}",
+                }),
                 "dtype": (["auto", *DTYPES], {"default": "auto", "tooltip": "auto = bfloat16 where supported."}),
                 "compile": ("BOOLEAN", {"default": False, "tooltip": COMPILE_TOOLTIP}),
             },
@@ -289,7 +300,9 @@ def check_latent(upscaler: SteppeUpscaler, samples: torch.Tensor) -> None:
     )
 
 
-def run_upscale(model: SteppeModel, latent: dict, settings: UpscaleSettings) -> tuple[dict]:
+def run_upscale(model: SteppeModel, latent: dict, settings: UpscaleSettings, repeats: int = 1) -> tuple[dict]:
+    if type(repeats) is not int or not 1 <= repeats <= 10:
+        raise ValueError("repeats must be an integer from 1 to 10")
     upscaler = model.upscaler
     samples = latent["samples"]
     if samples.is_nested:
@@ -303,21 +316,26 @@ def run_upscale(model: SteppeModel, latent: dict, settings: UpscaleSettings) -> 
         logger.warning("Steppe: nothing to upscale (spatial off, temporal off, single frame or image-only model)")
         return (latent,)
     settings = upscaler.resolve_settings(replace(settings, temporal=temporal))
-    layout_shape = samples.shape if samples.ndim == 5 else (samples.shape[0], samples.shape[1], 1, *samples.shape[2:])
-    memory_required = estimate_memory(upscaler, tuple(layout_shape), settings)
-    load_to_gpu(model.patcher, memory_required)
-    device = model.patcher.load_device
-    windows = temporal_windows(frames, settings, isinstance(upscaler.model, H3VideoUpscalerTransformer))
-    total = samples.shape[0] * len(windows) * count_model_passes(upscaler.model, settings)
+    # Temporal upscaling can increase the number of windows on each pass.
+    h3_video = isinstance(upscaler.model, H3VideoUpscalerTransformer)
+    total_windows = 0
+    for _ in range(repeats):
+        total_windows += len(temporal_windows(frames, settings, h3_video))
+        frames = target_frame_count(frames, settings.temporal, h3_video)
+    total = samples.shape[0] * total_windows * count_model_passes(upscaler.model, settings)
     progress_bar = comfy.utils.ProgressBar(total)
 
     def on_pass() -> None:
         comfy.model_management.throw_exception_if_processing_interrupted()
         progress_bar.update(1)
 
-    upscaled = upscaler.upscale(samples, settings, device, on_pass)
+    for _ in range(repeats):
+        layout_shape = samples.shape if samples.ndim == 5 else (*samples.shape[:2], 1, *samples.shape[2:])
+        load_to_gpu(model.patcher, estimate_memory(upscaler, tuple(layout_shape), settings))
+        samples = upscaler.upscale(samples, settings, model.patcher.load_device, on_pass)
+
     output = {key: value for key, value in latent.items() if key != "noise_mask"}
-    output["samples"] = upscaled.to(comfy.model_management.intermediate_device())
+    output["samples"] = samples.to(comfy.model_management.intermediate_device())
     return (output,)
 
 
@@ -345,6 +363,18 @@ def common_inputs() -> dict:
     }
 
 
+def optional_upscale_inputs() -> dict:
+    return {
+        "repeats": (
+            "INT",
+            {"default": 1, "min": 1, "max": 10, "tooltip": (
+                "Total passes with the same model, settings and seed. Each pass repeats the enabled spatial and "
+                "temporal scaling. Spatial: 1 = 2x, 2 = 4x, 3 = 8x. Memory use grows quickly."
+            )},
+        ),
+    }
+
+
 class SteppeUpscaleLatent:
     CATEGORY = CATEGORY
     RETURN_TYPES = ("LATENT",)
@@ -356,7 +386,7 @@ class SteppeUpscaleLatent:
 
     @classmethod
     def INPUT_TYPES(cls) -> dict:
-        return {"required": common_inputs()}
+        return {"required": common_inputs(), "optional": optional_upscale_inputs()}
 
     def upscale(
         self,
@@ -368,6 +398,7 @@ class SteppeUpscaleLatent:
         guidance: float,
         steps: int,
         seed: int,
+        repeats: int = 1,
     ) -> tuple[dict]:
         settings = UpscaleSettings(
             spatial=spatial,
@@ -377,7 +408,7 @@ class SteppeUpscaleLatent:
             steps=optional_positive(steps),
             seed=seed,
         )
-        return run_upscale(upscaler, latent, settings)
+        return run_upscale(upscaler, latent, settings, repeats)
 
 
 class SteppeUpscaleLatentAdvanced:
@@ -410,7 +441,7 @@ class SteppeUpscaleLatentAdvanced:
                 ),
             }
         )
-        return {"required": inputs}
+        return {"required": inputs, "optional": optional_upscale_inputs()}
 
     def upscale(
         self,
@@ -427,6 +458,7 @@ class SteppeUpscaleLatentAdvanced:
         noise_scale: float,
         temporal_window: int,
         temporal_context: int,
+        repeats: int = 1,
     ) -> tuple[dict]:
         settings = UpscaleSettings(
             spatial=spatial,
@@ -441,7 +473,7 @@ class SteppeUpscaleLatentAdvanced:
             temporal_window=temporal_window,
             temporal_context=temporal_context,
         )
-        return run_upscale(upscaler, latent, settings)
+        return run_upscale(upscaler, latent, settings, repeats)
 
 
 class SteppeMeasureHFF:

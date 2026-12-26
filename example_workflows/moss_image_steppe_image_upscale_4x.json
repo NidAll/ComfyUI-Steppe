@@ -161,8 +161,8 @@
         2035.8952299738824
       ],
       "size": [
-        277.72965257530905,
-        222
+        579.9844367299843,
+        246
       ],
       "flags": {},
       "order": 11,
@@ -184,12 +184,14 @@
           "name": "LATENT",
           "type": "LATENT",
           "links": [
-            23
+            30
           ]
         }
       ],
       "properties": {
-        "Node name for S&R": "SteppeUpscaleLatent"
+        "Node name for S&R": "SteppeUpscaleLatent",
+        "cnr_id": "steppe",
+        "ver": "2.1.0"
       },
       "widgets_values": [
         true,
@@ -198,7 +200,8 @@
         1,
         0,
         410935954874283,
-        "fixed"
+        "fixed",
+        2
       ],
       "widgets_values_named": {
         "spatial": true,
@@ -207,8 +210,10 @@
         "guidance": 1,
         "steps": 0,
         "seed": 410935954874283,
-        "control_after_generate": "fixed"
-      }
+        "control_after_generate": "fixed",
+        "repeats": 2
+      },
+      "title": "Upscale   /   4×   ·   2 passes"
     },
     {
       "id": 8,
@@ -230,8 +235,7 @@
           "name": "upscaler",
           "type": "STEPPE_UPSCALER",
           "links": [
-            12,
-            24
+            12
           ]
         }
       ],
@@ -613,63 +617,6 @@
       "bgcolor": "#535"
     },
     {
-      "id": 20,
-      "type": "SteppeUpscaleLatent",
-      "pos": [
-        2591.501371593398,
-        2033.296602161598
-      ],
-      "size": [
-        281.04648110575863,
-        222
-      ],
-      "flags": {},
-      "order": 13,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "upscaler",
-          "type": "STEPPE_UPSCALER",
-          "link": 24
-        },
-        {
-          "name": "latent",
-          "type": "LATENT",
-          "link": 23
-        }
-      ],
-      "outputs": [
-        {
-          "name": "LATENT",
-          "type": "LATENT",
-          "links": [
-            30
-          ]
-        }
-      ],
-      "properties": {
-        "Node name for S&R": "SteppeUpscaleLatent"
-      },
-      "widgets_values": [
-        true,
-        false,
-        0.9,
-        1,
-        0,
-        627248821401927,
-        "fixed"
-      ],
-      "widgets_values_named": {
-        "spatial": true,
-        "temporal": false,
-        "hff": 0.9,
-        "guidance": 1,
-        "steps": 0,
-        "seed": 627248821401927,
-        "control_after_generate": "fixed"
-      }
-    },
-    {
       "id": 21,
       "type": "Image Comparer (rgthree)",
       "pos": [
@@ -836,10 +783,10 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "## Model Links\n\n- [Hugging Face: Comfy-Org/MOSS-Image](https://huggingface.co/Comfy-Org/MOSS-Image)\n- [ModelScope: Comfy-Org/MOSS-Image](https://modelscope.cn/models/Comfy-Org/MOSS-Image)\n\n**diffusion_models**\n\n- [moss_image_sft_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main/diffusion_models/moss_image_sft_int8_convrot.safetensors)\n- [moss_image_sft_bf16.safetensors](https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main/diffusion_models/moss_image_sft_bf16.safetensors)\n\n`moss_image_base_*` checkpoints run in the same graph.\n\n**text_encoders**\n\n- [qwen3.5_9b_w4a8_gptq.safetensors](https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main/text_encoders/qwen3.5_9b_w4a8_gptq.safetensors)\n\n**latent upscaler** (downloaded automatically on first use)\n\n- [steppe_flux_2_200M_1step.safetensors](https://huggingface.co/TensorForger/Steppe-Flux.2/resolve/main/steppe_flux_2_200M_1step.safetensors)\n\n**vae**\n\n- [flux2-vae_small.safetensors](https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main/vae/flux2-vae_small.safetensors)\n\n## Model Storage Location\n\n```\n📂 ComfyUI/\n├── 📂 models/\n│   ├── 📂 diffusion_models/\n│   │   └── moss_image_sft_int8_convrot.safetensors\n│   ├── 📂 text_encoders/\n│   │   └── qwen3.5_9b_w4a8_gptq.safetensors\n│   ├── 📂 latent_upscale_models/\n│   │   └── steppe_flux_2_200M_1step.safetensors\n│   └── 📂 vae/\n│       └── flux2-vae_small.safetensors\n```\n\n## Steppe\n\n- Each **Steppe Upscale Latent** node doubles the resolution of the latent: 960x1280 → 1920x2560 → 3840x5120. No second sampling pass, no prompt.\n- MOSS-Image uses the FLUX.2 VAE latent space, so the `steppe_flux_2_*` models work directly; the small FLUX.2 decoder decodes the upscaled latent.\n- `hff` (0...1, default 0.9) sets the amount of fine detail; `-1` lets the model choose.\n- For large outputs use `VAE Decode (Tiled)` if the decode runs out of memory.\n\n## Skip layer guidance\n\nOptional, off by default: set the switch in **Settings** to `true` to sample through `SkipLayerGuidanceDiTSimple`.\n\n## Custom Nodes\n\n- [ComfyUI-Steppe](https://github.com/TensorForger/ComfyUI-Steppe)\n- [rgthree-comfy](https://github.com/rgthree/rgthree-comfy) (Image Comparer only, optional)\n"
+        "## Model Links\n\n- [Hugging Face: Comfy-Org/MOSS-Image](https://huggingface.co/Comfy-Org/MOSS-Image)\n- [ModelScope: Comfy-Org/MOSS-Image](https://modelscope.cn/models/Comfy-Org/MOSS-Image)\n\n**diffusion_models**\n\n- [moss_image_sft_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main/diffusion_models/moss_image_sft_int8_convrot.safetensors)\n- [moss_image_sft_bf16.safetensors](https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main/diffusion_models/moss_image_sft_bf16.safetensors)\n\n`moss_image_base_*` checkpoints run in the same graph.\n\n**text_encoders**\n\n- [qwen3.5_9b_w4a8_gptq.safetensors](https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main/text_encoders/qwen3.5_9b_w4a8_gptq.safetensors)\n\n**latent upscaler** (downloaded automatically on first use)\n\n- [steppe_flux_2_200M_1step.safetensors](https://huggingface.co/TensorForger/Steppe-Flux.2/resolve/main/steppe_flux_2_200M_1step.safetensors)\n\n**vae**\n\n- [flux2-vae_small.safetensors](https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main/vae/flux2-vae_small.safetensors)\n\n## Model Storage Location\n\n```\n📂 ComfyUI/\n├── 📂 models/\n│   ├── 📂 diffusion_models/\n│   │   └── moss_image_sft_int8_convrot.safetensors\n│   ├── 📂 text_encoders/\n│   │   └── qwen3.5_9b_w4a8_gptq.safetensors\n│   ├── 📂 latent_upscale_models/\n│   │   └── steppe_flux_2_200M_1step.safetensors\n│   └── 📂 vae/\n│       └── flux2-vae_small.safetensors\n```\n\n## Steppe\n\n- Set **repeats** to **2** on **Steppe Upscale Latent**. Each pass doubles the resolution of the latent: 960x1280 → 1920x2560 → 3840x5120. No second sampling pass, no prompt.\n- MOSS-Image uses the FLUX.2 VAE latent space, so the `steppe_flux_2_*` models work directly; the small FLUX.2 decoder decodes the upscaled latent.\n- `hff` (0...1, default 0.9) sets the amount of fine detail; `-1` lets the model choose.\n- For large outputs use `VAE Decode (Tiled)` if the decode runs out of memory.\n\n## Skip layer guidance\n\nOptional, off by default: set the switch in **Settings** to `true` to sample through `SkipLayerGuidanceDiTSimple`.\n\n## Custom Nodes\n\n- [ComfyUI-Steppe](https://github.com/TensorForger/ComfyUI-Steppe)\n- [rgthree-comfy](https://github.com/rgthree/rgthree-comfy) (Image Comparer only, optional)\n"
       ],
       "widgets_values_named": {
-        "text": "Guide: [Subgraph](https://docs.comfy.org/interface/features/subgraph)\n\n## Model Links\n\n- [Hugging Face:Comfy-Org/MOSS-Image](https://huggingface.co/Comfy-Org/MOSS-Image)\n- [ModelScope:Comfy-Org/MOSS-Image](https://modelscope.cn/models/Comfy-Org/MOSS-Image)\n\n**diffusion_models**\n\n- [moss_image_sft_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main/diffusion_models/moss_image_sft_int8_convrot.safetensors)\n- [moss_image_sft_bf16.safetensors](https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main/diffusion_models/moss_image_sft_bf16.safetensors)\n\n**text_encoders**\n\n- [qwen3.5_9b_w4a8_gptq.safetensors](https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main/text_encoders/qwen3.5_9b_w4a8_gptq.safetensors)\n\n**Checkpoint variants**: `moss_image_sft_*` is the instruction-tuned checkpoint used here; `moss_image_base_*` runs in the same graph.\n\n**vae**\n\n- [flux2-vae_small.safetensors](https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main/vae/flux2-vae_small.safetensors)\n\n\n## Model Storage Location\n\n```\n📂 ComfyUI/\n├── 📂 models/\n│   ├── 📂 diffusion_models/\n│   │   ├── moss_image_sft_int8_convrot.safetensors\n│   │   └── moss_image_sft_bf16.safetensors\n│   ├── 📂 text_encoders/\n│   │   └── qwen3.5_9b_w4a8_gptq.safetensors\n│   └── 📂 vae/\n│       └── flux2-vae_small.safetensors\n```\n\n## Prompt upsampler\n\nThe `enable_prompt_upsampler` switch on the **Text to Image (MOSS-Image)** node is **true**, so a short prompt is rewritten into one full\nscene caption before it reaches the model. The upsampler runs on MOSS-Image's own text encoder\n(`qwen3.5_9b_w4a8_gptq.safetensors`, loaded with `type = moss_image`), the same file the model already needs — no second\ntext encoder to download. Set the switch to `false` to send the raw prompt; either way the caption actually used is shown in the\n`PreviewAny` node inside the subgraph.\n\n\n## Prompt skill\n\nThe system prompt driving the upsampler is written from the official [MOSS-Image Prompt Enhancer skill](https://github.com/OpenMOSS/MOSS-Image/blob/main/skills/moss-image-prompt-enhancer/SKILL.md). The same skill turns an idea into a caption or a Layout prompt outside ComfyUI, and it is the reference for the caption style this model was trained on.\n\n## Report Issue\n\nNote: Please update ComfyUI first ([guide](https://docs.comfy.org/installation/update_comfyui)) and prepare required models. Desktop/Cloud updates follow stable releases, so some nightly-supported models may not be available yet.\n\n- Cannot run / runtime errors: [ComfyUI/issues](https://github.com/comfyanonymous/ComfyUI/issues)\n- UI / frontend issues: [ComfyUI_frontend/issues](https://github.com/Comfy-Org/ComfyUI_frontend/issues)\n- Workflow issues: [workflow_templates/issues](https://github.com/Comfy-Org/workflow_templates/issues)\n"
+        "text": "## Model Links\n\n- [Hugging Face: Comfy-Org/MOSS-Image](https://huggingface.co/Comfy-Org/MOSS-Image)\n- [ModelScope: Comfy-Org/MOSS-Image](https://modelscope.cn/models/Comfy-Org/MOSS-Image)\n\n**diffusion_models**\n\n- [moss_image_sft_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main/diffusion_models/moss_image_sft_int8_convrot.safetensors)\n- [moss_image_sft_bf16.safetensors](https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main/diffusion_models/moss_image_sft_bf16.safetensors)\n\n`moss_image_base_*` checkpoints run in the same graph.\n\n**text_encoders**\n\n- [qwen3.5_9b_w4a8_gptq.safetensors](https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main/text_encoders/qwen3.5_9b_w4a8_gptq.safetensors)\n\n**latent upscaler** (downloaded automatically on first use)\n\n- [steppe_flux_2_200M_1step.safetensors](https://huggingface.co/TensorForger/Steppe-Flux.2/resolve/main/steppe_flux_2_200M_1step.safetensors)\n\n**vae**\n\n- [flux2-vae_small.safetensors](https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main/vae/flux2-vae_small.safetensors)\n\n## Model Storage Location\n\n```\n📂 ComfyUI/\n├── 📂 models/\n│   ├── 📂 diffusion_models/\n│   │   └── moss_image_sft_int8_convrot.safetensors\n│   ├── 📂 text_encoders/\n│   │   └── qwen3.5_9b_w4a8_gptq.safetensors\n│   ├── 📂 latent_upscale_models/\n│   │   └── steppe_flux_2_200M_1step.safetensors\n│   └── 📂 vae/\n│       └── flux2-vae_small.safetensors\n```\n\n## Steppe\n\n- Set **repeats** to **2** on **Steppe Upscale Latent**. Each pass doubles the resolution of the latent: 960x1280 → 1920x2560 → 3840x5120. No second sampling pass, no prompt.\n- MOSS-Image uses the FLUX.2 VAE latent space, so the `steppe_flux_2_*` models work directly; the small FLUX.2 decoder decodes the upscaled latent.\n- `hff` (0...1, default 0.9) sets the amount of fine detail; `-1` lets the model choose.\n- For large outputs use `VAE Decode (Tiled)` if the decode runs out of memory.\n\n## Skip layer guidance\n\nOptional, off by default: set the switch in **Settings** to `true` to sample through `SkipLayerGuidanceDiTSimple`.\n\n## Custom Nodes\n\n- [ComfyUI-Steppe](https://github.com/TensorForger/ComfyUI-Steppe)\n- [rgthree-comfy](https://github.com/rgthree/rgthree-comfy) (Image Comparer only, optional)\n"
       },
       "color": "#222",
       "bgcolor": "#000"
@@ -951,22 +898,6 @@
       "MODEL"
     ],
     [
-      23,
-      7,
-      0,
-      20,
-      1,
-      "LATENT"
-    ],
-    [
-      24,
-      8,
-      0,
-      20,
-      0,
-      "STEPPE_UPSCALER"
-    ],
-    [
       26,
       23,
       0,
@@ -1000,7 +931,7 @@
     ],
     [
       30,
-      20,
+      7,
       0,
       2,
       0,

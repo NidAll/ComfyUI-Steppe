@@ -1,13 +1,15 @@
-"""Export the four dual-weight Ay upscaler snapshots and the translator EMA manifest to Steppe repositories."""
+"""Package Recursive exports, original Ay upscaler snapshots and translator EMAs for Steppe repositories."""
 
 import argparse
 import csv
 import hashlib
 import json
+import shutil
 import sys
 from pathlib import Path
 
 import torch
+from safetensors import safe_open
 from safetensors.torch import load_file, save_file
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -98,12 +100,52 @@ def export(entry: catalog.CatalogEntry, folder: Path, snapshots: Path, manifest:
     )
 
 
+def package_recursive(entry: catalog.CatalogEntry, folder: Path, directory: Path) -> dict:
+    """Copy the calibrated inference export unchanged, including its provenance and conditioning weights."""
+    manifest = json.loads((directory / "manifest.json").read_text())
+    row = next(item for item in manifest["models"].values() if item["name"] == entry.file_name)
+    path = directory / entry.file_name
+    with path.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != row["sha256"]:
+            raise ValueError(f"{path} failed the Recursive manifest check")
+    with safe_open(path, framework="pt") as tensors:
+        parameters = sum(tensors.get_tensor(key).numel() for key in tensors.keys() if not key.startswith("stats."))
+    shutil.copyfile(path, folder / entry.file_name)
+    return dict(
+        version=entry.version,
+        kind=entry.kind,
+        latent_space=entry.latent_space,
+        parameters=parameters,
+        description=entry.description,
+        recommended_settings=dict(hff=None, guidance=1.0, noise_scale=1.0, steps=1),
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-dir", type=Path, default=Path("../STDev/outputs/exports/steppe2"))
+    parser.add_argument("--recursive-dir", type=Path, default=Path("../STDev/outputs/exports/Steppe-AyVAE-Recursive"))
+    parser.add_argument(
+        "--recursive-only",
+        action="store_true",
+        help="Add the Recursive exports to an existing Steppe-AyVAE-2D release without rebuilding 2.0 weights.",
+    )
     parser.add_argument("--manifest", type=Path, default=Path("../STDev/reports/ayvae/translator_checkpoints.csv"))
     parser.add_argument("--output-dir", type=Path, default=Path("../Steppe2HF"))
     args = parser.parse_args()
+    if args.recursive_only:
+        folder = args.output_dir / "Steppe-AyVAE-2D"
+        path = folder / catalog.CATALOG_FILE_NAME
+        data = json.loads(path.read_text())
+        models = {
+            entry.file_name: package_recursive(entry, folder, args.recursive_dir)
+            for entry in catalog.ayvae_models()
+            if entry.file_name.startswith("steppe_ayvae_recursive_")
+        }
+        data["default_model"] = next(iter(models))
+        data["models"] = models | {name: info for name, info in data["models"].items() if name not in models}
+        path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+        return
     codec = ayvae.read_metadata(str(args.output_dir / "AyVAE-2D/ayvae_2d.safetensors"))
     with args.manifest.open() as stream:
         manifest = {(r["source"], int(r["calls"])): r for r in csv.DictReader(stream) if r["weights"] == "ema"}
@@ -125,7 +167,10 @@ def main() -> None:
         )
         if entry.source_latent_space:
             data["source_latent_space"] = entry.source_latent_space
-        data["models"][entry.file_name] = export(entry, folder, args.source_dir, manifest, codec)
+        if entry.file_name.startswith("steppe_ayvae_recursive_"):
+            data["models"][entry.file_name] = package_recursive(entry, folder, args.recursive_dir)
+        else:
+            data["models"][entry.file_name] = export(entry, folder, args.source_dir, manifest, codec)
     for folder, data in repositories.items():
         (folder / "config.json").write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 

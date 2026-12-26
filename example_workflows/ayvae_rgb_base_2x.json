@@ -49,7 +49,7 @@
       "properties": {
         "Node name for S&R": "SteppeAyVAEEncode",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         false,
@@ -133,7 +133,7 @@
       "properties": {
         "Node name for S&R": "SteppeLoadAyVAE",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         "ayvae_2d.safetensors",
@@ -171,16 +171,16 @@
       "properties": {
         "Node name for S&R": "SteppeLoadUpscaler",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
-        "steppe_ayvae_2d_500M_base.safetensors",
+        "steppe_ayvae_recursive_500M_1step.safetensors",
         "auto",
         false,
         "auto"
       ],
       "widgets_values_named": {
-        "model_name": "steppe_ayvae_2d_500M_base.safetensors",
+        "model_name": "steppe_ayvae_recursive_500M_1step.safetensors",
         "dtype": "auto",
         "compile": false,
         "h3_tiling": "auto"
@@ -195,7 +195,7 @@
       ],
       "size": [
         325,
-        222
+        246
       ],
       "flags": {},
       "order": 7,
@@ -225,7 +225,7 @@
       "properties": {
         "Node name for S&R": "SteppeUpscaleLatent",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         true,
@@ -234,7 +234,8 @@
         1.1,
         0,
         132,
-        "fixed"
+        "fixed",
+        1
       ],
       "widgets_values_named": {
         "spatial": true,
@@ -243,7 +244,8 @@
         "guidance": 1.1,
         "steps": 0,
         "seed": 132,
-        "control_after_generate": "fixed"
+        "control_after_generate": "fixed",
+        "repeats": 1
       },
       "color": "#584021",
       "bgcolor": "#392e20"
@@ -292,7 +294,7 @@
       "properties": {
         "Node name for S&R": "SteppeAyVAEDecode",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         "high",
@@ -349,7 +351,7 @@
         "Steppe/raven_2x"
       ],
       "widgets_values_named": {
-        "filename_prefix": "Steppe/beak"
+        "filename_prefix": "Steppe/raven_2x"
       }
     },
     {
@@ -395,7 +397,7 @@
       "mode": 0,
       "inputs": [],
       "outputs": [],
-      "title": "Steppe 2.0",
+      "title": "Steppe 2.1",
       "properties": {},
       "widgets_values": [
         "The loaders fetch weights on first use. Switch **effort** to **medium** for a faster decode. For model-selected detail, set **hff** to **-1**."

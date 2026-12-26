@@ -159,7 +159,7 @@
         "Steppe/samurai_native"
       ],
       "widgets_values_named": {
-        "filename_prefix": "Steppe/block_native"
+        "filename_prefix": "Steppe/samurai_native"
       }
     },
     {
@@ -230,7 +230,7 @@
       "properties": {
         "Node name for S&R": "SteppeLoadAyVAE",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         "ayvae_2d.safetensors",
@@ -268,7 +268,7 @@
       "properties": {
         "Node name for S&R": "SteppeLoadTranslator",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         "steppe_wan_2_1_to_ayvae_2d_100M_1step.safetensors",
@@ -320,7 +320,7 @@
       "properties": {
         "Node name for S&R": "SteppeTranslateLatent",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         -1,
@@ -366,16 +366,16 @@
       "properties": {
         "Node name for S&R": "SteppeLoadUpscaler",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
-        "steppe_ayvae_2d_500M_1step.safetensors",
+        "steppe_ayvae_recursive_500M_1step.safetensors",
         "auto",
         false,
         "auto"
       ],
       "widgets_values_named": {
-        "model_name": "steppe_ayvae_2d_500M_1step.safetensors",
+        "model_name": "steppe_ayvae_recursive_500M_1step.safetensors",
         "dtype": "auto",
         "compile": false,
         "h3_tiling": "auto"
@@ -390,7 +390,7 @@
       ],
       "size": [
         325,
-        222
+        246
       ],
       "flags": {},
       "order": 14,
@@ -420,7 +420,7 @@
       "properties": {
         "Node name for S&R": "SteppeUpscaleLatent",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         true,
@@ -429,7 +429,8 @@
         1.1,
         0,
         132,
-        "fixed"
+        "fixed",
+        1
       ],
       "widgets_values_named": {
         "spatial": true,
@@ -438,7 +439,8 @@
         "guidance": 1.1,
         "steps": 0,
         "seed": 132,
-        "control_after_generate": "fixed"
+        "control_after_generate": "fixed",
+        "repeats": 1
       },
       "color": "#584021",
       "bgcolor": "#392e20"
@@ -487,7 +489,7 @@
       "properties": {
         "Node name for S&R": "SteppeAyVAEDecode",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         "high",
@@ -544,7 +546,7 @@
         "Steppe/samurai_2x"
       ],
       "widgets_values_named": {
-        "filename_prefix": "Steppe/block"
+        "filename_prefix": "Steppe/samurai_2x"
       }
     },
     {
@@ -674,10 +676,10 @@
       "title": "Choosing the scale",
       "properties": {},
       "widgets_values": [
-        "For **4×**, insert a second upscale node before AyVAE Decode. Share the loader and change the seed."
+        "Set **repeats** to **2** for 4× or **1** for 2×. Decode the final latent once."
       ],
       "widgets_values_named": {
-        "text": "For **4×**, insert a second upscale node before AyVAE Decode. Share the loader and change the seed."
+        "text": "Set **repeats** to **2** for 4× or **1** for 2×. Decode the final latent once."
       },
       "color": "#2c353f",
       "bgcolor": "#21272f"

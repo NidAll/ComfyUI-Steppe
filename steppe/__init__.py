@@ -33,7 +33,7 @@ from .model import ModelInfo, SteppeUpscaler, load_upscaler, load_upscaler_file
 from .sampling import UpscaleSettings
 from .translation import SteppeTranslator, TranslateSettings, load_translator, load_translator_file
 
-__version__ = "2.0.0"
+__version__ = "2.1.0"
 
 __all__ = [
     "AyVAE",

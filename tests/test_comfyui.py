@@ -132,6 +132,7 @@ def main() -> None:
     (upscaler,) = mappings["SteppeLoadUpscaler"]().load("steppe_wan_2_1_200M_1step.safetensors", "auto")
     video ={"samples": torch.randn(1, 16, 21, 60, 104) * 1.5}
     advanced = mappings["SteppeUpscaleLatentAdvanced"]()
+    check_repeats(upscale, advanced, upscaler)
     for spatial, temporal, window in ((True, True, 0), (True, True, 9), (False, True, 0)):
         comfy.model_management.soft_empty_cache()
         torch.cuda.reset_peak_memory_stats()
@@ -142,6 +143,34 @@ def main() -> None:
         peak = torch.cuda.max_memory_allocated() / 2**30
         print(f"video 81 frames 480x832, spatial {spatial} temporal {temporal} window {window}: {tuple(upscaled['samples'].shape)}, {elapsed:.1f} s, peak {peak:.1f} GiB")
     del steppe_nodes
+
+
+def check_repeats(simple, advanced, upscaler) -> None:
+    """Compare repeated Wan upscaling with old workflows that chain single-pass nodes."""
+    for node in (simple, advanced):
+        kind, limits = node.INPUT_TYPES()["optional"]["repeats"]
+        assert kind == "INT" and (limits["default"], limits["min"], limits["max"]) == (1, 1, 10)
+
+    image = {"samples": torch.randn(1, 16, 5, 7), "batch_index": [0], "noise_mask": torch.ones(1, 5, 7)}
+    settings = (True, False, 0.8, 1.5, 0, 42)
+    chained = image
+    for repeats in (1, 2, 3):
+        (chained,) = simple.upscale(upscaler, chained, *settings)
+        (result,) = simple.upscale(upscaler, image, *settings, repeats=repeats)
+        assert result["samples"].shape == (1, 16, 5 * 2**repeats, 7 * 2**repeats)
+        assert torch.equal(result["samples"], chained["samples"])
+        assert result["batch_index"] == [0] and "noise_mask" not in result
+    assert "noise_mask" in image
+    assert simple.upscale(upscaler, image, False, False, -1.0, 1.0, 0, 0, repeats=10)[0] is image
+
+    video = {"samples": torch.randn(1, 16, 4, 8, 8)}
+    settings = (False, True, 0.9, 2.0, 0, 7, -1.0, 4.0, 0.8, 5, 2)
+    (first,) = advanced.upscale(upscaler, video, *settings)
+    (second,) = advanced.upscale(upscaler, first, *settings)
+    (result,) = advanced.upscale(upscaler, video, *settings, repeats=2)
+    assert result["samples"].shape == (1, 16, 13, 8, 8)
+    assert torch.equal(result["samples"], second["samples"])
+    print("repeats match chained spatial and windowed temporal upscaling")
 
 
 def check_compile(mappings, upscale, latent: dict, model_name: str) -> None:

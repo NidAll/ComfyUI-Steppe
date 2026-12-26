@@ -54,7 +54,17 @@ AYVAE_SOURCES = (
 
 
 def ayvae_models() -> tuple[CatalogEntry, ...]:
-    entries = []
+    entries = [
+        CatalogEntry(
+            file_name=f"steppe_ayvae_recursive_{size}M_1step.safetensors",
+            repository="TensorForger/Steppe-AyVAE-2D",
+            latent_space="ayvae_v1",
+            kind="single_step",
+            version="1.0",
+            description=f"Recursive AyVAE 2× RGBA upscaler, {size}M, 1 step per doubling.",
+        )
+        for size in (500, 100, 20)
+    ]
     for size, variant in ((500, "1step"), (500, "base"), (100, "1step"), (20, "1step")):
         steps = 6 if variant == "base" else 1
         entries.append(CatalogEntry(

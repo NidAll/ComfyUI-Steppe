@@ -23,10 +23,10 @@
       "title": "Model Links",
       "properties": {},
       "widgets_values": [
-        "## Model Links\n\nFor BF16 and NVFP4 variants, see [Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2)\n\n**diffusion_models**\n\n- [krea2_turbo_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Krea-2/resolve/main/diffusion_models/krea2_turbo_fp8_scaled.safetensors)\n\n**text_encoders**\n\n- [qwen3vl_4b_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Krea-2/resolve/main/text_encoders/qwen3vl_4b_fp8_scaled.safetensors)\n\n**latent upscaler**\n\n- [steppe_wan_2_1_200M_1step.safetensors](https://huggingface.co/TensorForger/Steppe-Wan2.1/resolve/main/steppe_wan_2_1_200M_1step.safetensors)\n\n**vae**\n\n- [wan_2.1_vae.safetensors](https://huggingface.co/Comfy-Org/Wan-2.1/resolve/main/split_files/vae/wan_2.1_vae.safetensors)\n\n\n\n## Model Storage Location\n\n```\n\ud83d\udcc2 ComfyUI/\n\u251c\u2500\u2500 \ud83d\udcc2 models/\n\u2502   \u251c\u2500\u2500 \ud83d\udcc2 diffusion_models/\n\u2502   \u2502   \u2514\u2500\u2500 krea2_turbo_fp8_scaled.safetensors\n\u2502   \u251c\u2500\u2500 \ud83d\udcc2 text_encoders/\n\u2502   \u2502   \u2514\u2500\u2500 qwen3vl_4b_fp8_scaled.safetensors\n\u2502   \u251c\u2500\u2500 \ud83d\udcc2 latent_upscale_models/\n\u2502   \u2502   \u2514\u2500\u2500 steppe_wan_2_1_200M_1step.safetensors\n\u2502   \u2514\u2500\u2500 \ud83d\udcc2 vae/\n\u2502       \u2514\u2500\u2500 wan_2.1_vae.safetensors\n```\n\n## Custom Nodes\n\n- [ComfyUI-Steppe](https://github.com/tensorforger/ComfyUI-Steppe)\n\n"
+        "## Model Links\n\nFor BF16 and NVFP4 variants, see [Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2)\n\n**diffusion_models**\n\n- [krea2_turbo_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Krea-2/resolve/main/diffusion_models/krea2_turbo_fp8_scaled.safetensors)\n\n**text_encoders**\n\n- [qwen3vl_4b_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Krea-2/resolve/main/text_encoders/qwen3vl_4b_fp8_scaled.safetensors)\n\n**latent upscaler**\n\n- [steppe_wan_2_1_200M_1step.safetensors](https://huggingface.co/TensorForger/Steppe-Wan2.1/resolve/main/steppe_wan_2_1_200M_1step.safetensors)\n\n**vae**\n\n- [wan_2.1_vae.safetensors](https://huggingface.co/Comfy-Org/Wan-2.1/resolve/main/split_files/vae/wan_2.1_vae.safetensors)\n\n\n\n## Model Storage Location\n\n```\n📂 ComfyUI/\n├── 📂 models/\n│   ├── 📂 diffusion_models/\n│   │   └── krea2_turbo_fp8_scaled.safetensors\n│   ├── 📂 text_encoders/\n│   │   └── qwen3vl_4b_fp8_scaled.safetensors\n│   ├── 📂 latent_upscale_models/\n│   │   └── steppe_wan_2_1_200M_1step.safetensors\n│   └── 📂 vae/\n│       └── wan_2.1_vae.safetensors\n```\n\n## Steppe\n\nSet **repeats** to **2** on **Steppe Upscale Latent** for 4×. Set it to **1** for 2×. Both passes use the Wan 2.1 upscaler and the same seed.\n\n## Custom Nodes\n\n- [ComfyUI-Steppe](https://github.com/tensorforger/ComfyUI-Steppe)\n\n"
       ],
       "widgets_values_named": {
-        "text": "## Model Links\n\nFor BF16 and NVFP4 variants, see [Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2)\n\n**diffusion_models**\n\n- [krea2_turbo_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Krea-2/resolve/main/diffusion_models/krea2_turbo_fp8_scaled.safetensors)\n\n**text_encoders**\n\n- [qwen3vl_4b_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Krea-2/resolve/main/text_encoders/qwen3vl_4b_fp8_scaled.safetensors)\n\n**latent upscaler**\n\n- [steppe_wan_2_1_200M_1step.safetensors](https://huggingface.co/TensorForger/Steppe-Wan2.1/resolve/main/steppe_wan_2_1_200M_1step.safetensors)\n\n**vae**\n\n- [steppe_wan_2_1_200M_1step.safetensors](https://huggingface.co/Comfy-Org/Wan-2.1/resolve/main/split_files/vae/wan_2.1_vae.safetensors)\n\n\n\n## Model Storage Location\n\n```\n\ud83d\udcc2 ComfyUI/\n\u251c\u2500\u2500 \ud83d\udcc2 models/\n\u2502   \u251c\u2500\u2500 \ud83d\udcc2 diffusion_models/\n\u2502   \u2502   \u2514\u2500\u2500 krea2_turbo_fp8_scaled.safetensors\n\u2502   \u251c\u2500\u2500 \ud83d\udcc2 text_encoders/\n\u2502   \u2502   \u2514\u2500\u2500 qwen3vl_4b_fp8_scaled.safetensors\n\u2502   \u251c\u2500\u2500 \ud83d\udcc2 latent_upscale_models/\n\u2502   \u2502   \u2514\u2500\u2500 steppe_wan_2_1_200M_1step.safetensors\n\u2502   \u2514\u2500\u2500 \ud83d\udcc2 vae/\n\u2502       \u2514\u2500\u2500 wan_2.1_vae.safetensors\n```\n\n## Custom Nodes\n\n- [ComfyUI-Steppe](https://github.com/tensorforger/ComfyUI-Steppe)\n\n"
+        "text": "## Model Links\n\nFor BF16 and NVFP4 variants, see [Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2)\n\n**diffusion_models**\n\n- [krea2_turbo_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Krea-2/resolve/main/diffusion_models/krea2_turbo_fp8_scaled.safetensors)\n\n**text_encoders**\n\n- [qwen3vl_4b_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Krea-2/resolve/main/text_encoders/qwen3vl_4b_fp8_scaled.safetensors)\n\n**latent upscaler**\n\n- [steppe_wan_2_1_200M_1step.safetensors](https://huggingface.co/TensorForger/Steppe-Wan2.1/resolve/main/steppe_wan_2_1_200M_1step.safetensors)\n\n**vae**\n\n- [wan_2.1_vae.safetensors](https://huggingface.co/Comfy-Org/Wan-2.1/resolve/main/split_files/vae/wan_2.1_vae.safetensors)\n\n\n\n## Model Storage Location\n\n```\n📂 ComfyUI/\n├── 📂 models/\n│   ├── 📂 diffusion_models/\n│   │   └── krea2_turbo_fp8_scaled.safetensors\n│   ├── 📂 text_encoders/\n│   │   └── qwen3vl_4b_fp8_scaled.safetensors\n│   ├── 📂 latent_upscale_models/\n│   │   └── steppe_wan_2_1_200M_1step.safetensors\n│   └── 📂 vae/\n│       └── wan_2.1_vae.safetensors\n```\n\n## Steppe\n\nSet **repeats** to **2** on **Steppe Upscale Latent** for 4×. Set it to **1** for 2×. Both passes use the Wan 2.1 upscaler and the same seed.\n\n## Custom Nodes\n\n- [ComfyUI-Steppe](https://github.com/tensorforger/ComfyUI-Steppe)\n\n"
       },
       "color": "#222",
       "bgcolor": "#000"
@@ -142,10 +142,10 @@
         "ver": "0.25.0"
       },
       "widgets_values": [
-        "A close-up professional macro photograph at golden hour: a bold, lush orange-furred cat positioned on the left, gazing downward at a cactus flower, with bright, natural light illuminating the scene, sharp detailed fur textures, and clear reflections of the flower in the cat\u2019s eyes; the outdoor background is softly blurred, showing rocks and large cacti. The large caption reading \u201cExplore\u201d is partially behind the cat, on the background, across the top of the image in a stylish Times New Roman\u2013style typeface in warm white, styled like a journal cover and layered so it appears behind the cat\u2014partially occluded by the cat\u2019s head and body\u2014with the smaller line \u201cand imagine at scale\u201d placed below it and shifted to the right."
+        "A close-up professional macro photograph at golden hour: a bold, lush orange-furred cat positioned on the left, gazing downward at a cactus flower, with bright, natural light illuminating the scene, sharp detailed fur textures, and clear reflections of the flower in the cat’s eyes; the outdoor background is softly blurred, showing rocks and large cacti. The large caption reading “Explore” is partially behind the cat, on the background, across the top of the image in a stylish Times New Roman–style typeface in warm white, styled like a journal cover and layered so it appears behind the cat—partially occluded by the cat’s head and body—with the smaller line “and imagine at scale” placed below it and shifted to the right."
       ],
       "widgets_values_named": {
-        "text": "A close-up professional macro photograph at golden hour: a bold, lush orange-furred cat positioned on the left, gazing downward at a cactus flower, with bright, natural light illuminating the scene, sharp detailed fur textures, and clear reflections of the flower in the cat\u2019s eyes; the outdoor background is softly blurred, showing rocks and large cacti. The large caption reading \u201cExplore\u201d is partially behind the cat, on the background, across the top of the image in a stylish Times New Roman\u2013style typeface in warm white, styled like a journal cover and layered so it appears behind the cat\u2014partially occluded by the cat\u2019s head and body\u2014with the smaller line \u201cand imagine at scale\u201d placed below it and shifted to the right."
+        "text": "A close-up professional macro photograph at golden hour: a bold, lush orange-furred cat positioned on the left, gazing downward at a cactus flower, with bright, natural light illuminating the scene, sharp detailed fur textures, and clear reflections of the flower in the cat’s eyes; the outdoor background is softly blurred, showing rocks and large cacti. The large caption reading “Explore” is partially behind the cat, on the background, across the top of the image in a stylish Times New Roman–style typeface in warm white, styled like a journal cover and layered so it appears behind the cat—partially occluded by the cat’s head and body—with the smaller line “and imagine at scale” placed below it and shifted to the right."
       },
       "color": "#232",
       "bgcolor": "#353"
@@ -456,8 +456,7 @@
           "name": "upscaler",
           "type": "STEPPE_UPSCALER",
           "links": [
-            223,
-            226
+            223
           ]
         }
       ],
@@ -481,8 +480,8 @@
         84.65831910139244
       ],
       "size": [
-        270,
-        222
+        556.9948723846683,
+        246
       ],
       "flags": {},
       "order": 9,
@@ -504,12 +503,14 @@
           "name": "LATENT",
           "type": "LATENT",
           "links": [
-            225
+            227
           ]
         }
       ],
       "properties": {
-        "Node name for S&R": "SteppeUpscaleLatent"
+        "Node name for S&R": "SteppeUpscaleLatent",
+        "cnr_id": "steppe",
+        "ver": "2.1.0"
       },
       "widgets_values": [
         true,
@@ -518,7 +519,8 @@
         1,
         1,
         161124989277098,
-        "fixed"
+        "fixed",
+        2
       ],
       "widgets_values_named": {
         "spatial": true,
@@ -527,65 +529,10 @@
         "guidance": 1,
         "steps": 1,
         "seed": 161124989277098,
-        "control_after_generate": "fixed"
-      }
-    },
-    {
-      "id": 118,
-      "type": "SteppeUpscaleLatent",
-      "pos": [
-        2301.917030801153,
-        83.2243215316733
-      ],
-      "size": [
-        270,
-        222
-      ],
-      "flags": {},
-      "order": 11,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "upscaler",
-          "type": "STEPPE_UPSCALER",
-          "link": 226
-        },
-        {
-          "name": "latent",
-          "type": "LATENT",
-          "link": 225
-        }
-      ],
-      "outputs": [
-        {
-          "name": "LATENT",
-          "type": "LATENT",
-          "links": [
-            227
-          ]
-        }
-      ],
-      "properties": {
-        "Node name for S&R": "SteppeUpscaleLatent"
+        "control_after_generate": "fixed",
+        "repeats": 2
       },
-      "widgets_values": [
-        true,
-        false,
-        0.95,
-        1,
-        1,
-        287135665288553,
-        "fixed"
-      ],
-      "widgets_values_named": {
-        "spatial": true,
-        "temporal": false,
-        "hff": 0.95,
-        "guidance": 1,
-        "steps": 1,
-        "seed": 287135665288553,
-        "control_after_generate": "fixed"
-      }
+      "title": "Upscale   /   4×   ·   2 passes"
     },
     {
       "id": 119,
@@ -808,24 +755,8 @@
       "LATENT"
     ],
     [
-      225,
-      117,
-      0,
-      118,
-      1,
-      "LATENT"
-    ],
-    [
-      226,
-      116,
-      0,
-      118,
-      0,
-      "STEPPE_UPSCALER"
-    ],
-    [
       227,
-      118,
+      117,
       0,
       119,
       0,

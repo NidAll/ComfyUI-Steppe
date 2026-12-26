@@ -154,7 +154,7 @@
       "properties": {
         "Node name for S&R": "SteppeLoadAyVAE",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         "ayvae_2d.safetensors",
@@ -193,7 +193,7 @@
       "properties": {
         "Node name for S&R": "SteppeLoadTranslator",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         "steppe_wan_2_1_to_ayvae_2d_100M_1step.safetensors",
@@ -245,7 +245,7 @@
       "properties": {
         "Node name for S&R": "SteppeTranslateLatent",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         -1,
@@ -292,16 +292,16 @@
       "properties": {
         "Node name for S&R": "SteppeLoadUpscaler",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
-        "steppe_ayvae_2d_500M_1step.safetensors",
+        "steppe_ayvae_recursive_500M_1step.safetensors",
         "auto",
         false,
         "auto"
       ],
       "widgets_values_named": {
-        "model_name": "steppe_ayvae_2d_500M_1step.safetensors",
+        "model_name": "steppe_ayvae_recursive_500M_1step.safetensors",
         "dtype": "auto",
         "compile": false,
         "h3_tiling": "auto"
@@ -316,7 +316,7 @@
       ],
       "size": [
         336,
-        222
+        246
       ],
       "flags": {},
       "order": 13,
@@ -346,7 +346,7 @@
       "properties": {
         "Node name for S&R": "SteppeUpscaleLatent",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         true,
@@ -355,7 +355,8 @@
         1,
         0,
         132,
-        "fixed"
+        "fixed",
+        1
       ],
       "widgets_values_named": {
         "spatial": true,
@@ -364,7 +365,8 @@
         "guidance": 1,
         "steps": 0,
         "seed": 132,
-        "control_after_generate": "fixed"
+        "control_after_generate": "fixed",
+        "repeats": 1
       },
       "color": "#584021",
       "bgcolor": "#392e20"
@@ -413,7 +415,7 @@
       "properties": {
         "Node name for S&R": "SteppeAyVAEDecode",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         "high",
@@ -464,13 +466,13 @@
           "links": null
         }
       ],
-      "title": "Save   /   Steppe 2.0    ·    1280 × 1600",
+      "title": "Save   /   Steppe 2.1    ·    1280 × 1600",
       "properties": {},
       "widgets_values": [
         "Steppe/herd_steppe_2x_v2"
       ],
       "widgets_values_named": {
-        "filename_prefix": "Steppe/herd_v2"
+        "filename_prefix": "Steppe/herd_steppe_2x_v2"
       }
     },
     {
@@ -501,7 +503,7 @@
       "properties": {
         "Node name for S&R": "SteppeLoadUpscaler",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         "steppe_wan_2_1_200M_1step.safetensors",
@@ -525,7 +527,7 @@
       ],
       "size": [
         336,
-        222
+        246
       ],
       "flags": {},
       "order": 12,
@@ -555,7 +557,7 @@
       "properties": {
         "Node name for S&R": "SteppeUpscaleLatent",
         "cnr_id": "steppe",
-        "ver": "2.0.0"
+        "ver": "2.1.0"
       },
       "widgets_values": [
         true,
@@ -564,7 +566,8 @@
         1,
         0,
         132,
-        "fixed"
+        "fixed",
+        1
       ],
       "widgets_values_named": {
         "spatial": true,
@@ -573,7 +576,8 @@
         "guidance": 1,
         "steps": 0,
         "seed": 132,
-        "control_after_generate": "fixed"
+        "control_after_generate": "fixed",
+        "repeats": 1
       },
       "color": "#584021",
       "bgcolor": "#392e20"
@@ -652,7 +656,7 @@
         "Steppe/herd_steppe_2x_v1"
       ],
       "widgets_values_named": {
-        "filename_prefix": "Steppe/herd_v1"
+        "filename_prefix": "Steppe/herd_steppe_2x_v1"
       }
     },
     {
@@ -674,10 +678,10 @@
       "title": "One shared latent",
       "properties": {},
       "widgets_values": [
-        "The lower branch stays in **Wan 2.1**. Both upscalers receive the same seed. The 2.0 branch also uses a translator before it doubles the resolution."
+        "The lower branch stays in **Wan 2.1**. Both upscalers receive the same seed. The 2.1 branch also uses a translator before it doubles the resolution."
       ],
       "widgets_values_named": {
-        "text": "The lower branch stays in **Wan 2.1**. Both upscalers receive the same seed. The 2.0 branch also uses a translator before it doubles the resolution."
+        "text": "The lower branch stays in **Wan 2.1**. Both upscalers receive the same seed. The 2.1 branch also uses a translator before it doubles the resolution."
       },
       "color": "#2c353f",
       "bgcolor": "#21272f"
@@ -755,10 +759,10 @@
       "title": "Comparing the two routes",
       "properties": {},
       "widgets_values": [
-        "### Wan 2.1    ·    640 × 800 → 1280 × 1600\n\nThe encoder runs once. Both paths use one-step models, **hff = -1**, **guidance = 1** and matching upscaler seeds. Compare the saved PNGs at the same zoom.\n\n- **Steppe 2.0** · 100M translator → AyVAE 500M upscaler → AyVAE High\n- **Steppe 1.x** · Wan 2.1 200M upscaler → Wan 2.1 VAE\n\nTo use a generator, connect the final **Wan 2.1** latent from a sampler to both paths in place of **VAE Encode**.\n\nCropped and resized from [Axis-V1](https://huggingface.co/datasets/refine-axis/axis-v1_1k/blob/main/Animals_Photo/animals_038.jpg) by refine-axis · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)."
+        "### Wan 2.1    ·    640 × 800 → 1280 × 1600\n\nThe encoder runs once. Both paths use one-step models, **hff = -1**, **guidance = 1** and matching upscaler seeds. Compare the saved PNGs at the same zoom.\n\n- **Steppe 2.1** · 100M translator → Recursive 500M upscaler → AyVAE High\n- **Steppe 1.x** · Wan 2.1 200M upscaler → Wan 2.1 VAE\n\nTo use a generator, connect the final **Wan 2.1** latent from a sampler to both paths in place of **VAE Encode**.\n\nCropped and resized from [Axis-V1](https://huggingface.co/datasets/refine-axis/axis-v1_1k/blob/main/Animals_Photo/animals_038.jpg) by refine-axis · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)."
       ],
       "widgets_values_named": {
-        "text": "### Wan 2.1    ·    640 × 800 → 1280 × 1600\n\nThe encoder runs once. Both paths use one-step models, **hff = -1**, **guidance = 1** and matching upscaler seeds. Compare the saved PNGs at the same zoom.\n\n- **Steppe 2.0** · 100M translator → AyVAE 500M upscaler → AyVAE High\n- **Steppe 1.x** · Wan 2.1 200M upscaler → Wan 2.1 VAE\n\nTo use a generator, connect the final **Wan 2.1** latent from a sampler to both paths in place of **VAE Encode**.\n\nCropped and resized from [Axis-V1](https://huggingface.co/datasets/refine-axis/axis-v1_1k/blob/main/Animals_Photo/animals_038.jpg) by refine-axis · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)."
+        "text": "### Wan 2.1    ·    640 × 800 → 1280 × 1600\n\nThe encoder runs once. Both paths use one-step models, **hff = -1**, **guidance = 1** and matching upscaler seeds. Compare the saved PNGs at the same zoom.\n\n- **Steppe 2.1** · 100M translator → Recursive 500M upscaler → AyVAE High\n- **Steppe 1.x** · Wan 2.1 200M upscaler → Wan 2.1 VAE\n\nTo use a generator, connect the final **Wan 2.1** latent from a sampler to both paths in place of **VAE Encode**.\n\nCropped and resized from [Axis-V1](https://huggingface.co/datasets/refine-axis/axis-v1_1k/blob/main/Animals_Photo/animals_038.jpg) by refine-axis · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)."
       },
       "color": "#2c353f",
       "bgcolor": "#21272f"
@@ -894,7 +898,7 @@
     },
     {
       "id": 2,
-      "title": "Steppe 2.0   /   Translate to AyVAE, upscale and decode",
+      "title": "Steppe 2.1   /   Translate to AyVAE, upscale and decode",
       "color": "#438c89",
       "bounding": [
         1040,
