@@ -1,5 +1,18 @@
 # ComfyUI-Steppe
 
+> [!NOTE]
+> **This is an unofficial fork** of [TensorForger/ComfyUI-Steppe](https://github.com/TensorForger/ComfyUI-Steppe) 2.1.0 that runs the image upscalers and AyVAE faster on NVIDIA GPUs. The models, nodes and settings are the original ones, so existing workflows open unchanged. All credit for Steppe goes to TensorForger.
+>
+> **What changed**
+> - The transformer blocks, the AyVAE encoder and the **high** decoder use fused CUDA kernels.
+> - With `dtype` on **auto**, these networks run in FP16 when ComfyUI is started with `--fast fp16_accumulation`. Without that option they run in BF16, which is still faster than the original but less so.
+> - The nodes never go online: no automatic model downloads and no update check. Download the models yourself (see [Installation](#installation)).
+> - One extra workflow: [Recursive 500M upscale, 2× or 4×](example_workflows/ayvae_recursive_500M_upscale.json). Its before/after slider needs [rgthree-comfy](https://github.com/rgthree/rgthree-comfy).
+>
+> **What it needs:** an NVIDIA GPU, a recent ComfyUI and [Triton](https://github.com/triton-lang/triton), which PyTorch installs by itself on Linux. Without them the pack uses the original code at about the original speed.
+>
+> **Tested** with Recursive 500M and AyVAE-2D: 2×, 4×, non-square and transparent images. The FLUX.2 upscalers and the translators share the new transformer blocks but have not been tested in this fork.
+
 [Interactive gallery](https://huggingface.co/spaces/TensorForger/Steppe-2-Gallery) · [Upscale an image](https://huggingface.co/spaces/TensorForger/Steppe) · [Steppe 2 collection](https://huggingface.co/collections/TensorForger/steppe-2-6b28d25d42795f912a66bdd2) · [ComfyUI](https://github.com/TensorForger/ComfyUI-Steppe)
 
 Steppe doubles image resolution in latent space. Run the generator once, upscale its final sample and decode. Two passes give 4× without another prompt or a high-resolution diffusion pass. For video, Steppe can also double the frame rate.
@@ -18,7 +31,7 @@ Set `repeats` (1–10) on **Steppe Upscale Latent** or **Steppe Upscale Latent (
 
 ## Installation
 
-Search for **Steppe** in ComfyUI-Manager or run `comfy node install steppe`. Restart ComfyUI after installing or updating. Use a recent ComfyUI build for the generator nodes in the examples.
+Install this fork with Git, as shown below. Searching for **Steppe** in ComfyUI-Manager installs the original pack; keep only one of the two. Restart ComfyUI after installing or updating. Use a recent ComfyUI build for the generator nodes in the examples.
 
 <details>
 <summary>Manual installation and model folders</summary>
@@ -27,7 +40,7 @@ Run these commands in ComfyUI’s Python environment.
 
 ```bash
 cd ComfyUI/custom_nodes
-git clone https://github.com/TensorForger/ComfyUI-Steppe
+git clone https://github.com/NidAll/ComfyUI-Steppe
 python -m pip install -r ComfyUI-Steppe/requirements.txt
 ```
 

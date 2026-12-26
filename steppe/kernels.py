@@ -8,7 +8,8 @@ window and head, separate normalization, modulation and activation passes. The T
 float16 activations also use the float16-accumulating matrix multiply and convolution of comfy-kitchen, which run at
 twice the rate of the float32-accumulating ones on consumer GPUs. bfloat16 activations keep float32 accumulation.
 
-`available` decides per call; the callers keep the eager path for CPU, other vendors and missing Triton.
+`available` decides per call; the callers keep the eager path for CPU, other vendors, missing Triton
+and an older comfy-kitchen.
 """
 
 from dataclasses import dataclass
@@ -24,7 +25,9 @@ except Exception:  # not installed or unusable on this platform
     triton = None
 try:
     import comfy_kitchen
-except Exception:  # outside ComfyUI
+
+    comfy_kitchen.adaln, comfy_kitchen.fp16_linear, comfy_kitchen.fp16_conv3d
+except Exception:  # outside ComfyUI, or a version without these operations
     comfy_kitchen = None
 
 WINDOW = 8
